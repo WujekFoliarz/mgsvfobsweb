@@ -30,6 +30,7 @@ namespace TPPWebAPI
     {
         uint64_t SteamId = 0;
         std::string SteamName;
+        std::string AvatarUrl;
         uint64_t KonamiId = 0;
         uint32_t Nuclear = 0;
         uint32_t EspionagePoints = 0;
@@ -40,7 +41,7 @@ namespace TPPWebAPI
         std::array<MotherBase, 4> MotherBases = {};
         TPPWebAPI::FobStatus FobStatus = TPPWebAPI::FobStatus::UNKNOWN;
     };
-    NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(Player, SteamId, SteamName, KonamiId, Nuclear, EspionagePoints, Win, Lose, SneakGrade, SneakRank, MotherBases, FobStatus)
+    NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(Player, SteamId, SteamName, AvatarUrl, KonamiId, Nuclear, EspionagePoints, Win, Lose, SneakGrade, SneakRank, MotherBases, FobStatus)
 
     struct RandomPickupResponse
     {

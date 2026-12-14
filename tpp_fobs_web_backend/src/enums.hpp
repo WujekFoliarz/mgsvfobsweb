@@ -18,6 +18,35 @@ namespace TPPWebAPI
         DELETE_FOLLOW_NO_DATA,
         DELETE_FOLLOW_FAIL_UNSPECIFIED
     };
+    constexpr std::string UpdatePlayerInfoResultToString(TPPWebAPI::UpdatePlayerInfoResult result)
+    {
+        switch (result)
+        {
+        case TPPWebAPI::UpdatePlayerInfoResult::UNKNOWN:
+            return "UNKNOWN";
+        case TPPWebAPI::UpdatePlayerInfoResult::SUCCESS:
+            return "SUCCESS";
+        case TPPWebAPI::UpdatePlayerInfoResult::ADD_FOLLOW_NO_DATA:
+            return "ADD_FOLLOW_NO_DATA";
+        case TPPWebAPI::UpdatePlayerInfoResult::ADD_FOLLOW_NO_FOB:
+            return "ADD_FOLLOW_NO_FOB";
+        case TPPWebAPI::UpdatePlayerInfoResult::ADD_FOLLOW_LIMIT:
+            return "ADD_FOLLOW_LIMIT";
+        case TPPWebAPI::UpdatePlayerInfoResult::ADD_FOLLOW_FAIL_UNSPECIFIED:
+            return "ADD_FOLLOW_FAIL_UNSPECIFIED";
+        case TPPWebAPI::UpdatePlayerInfoResult::FOB_LIST_NO_DATA:
+            return "FOB_LIST_NO_DATA";
+        case TPPWebAPI::UpdatePlayerInfoResult::FOB_LIST_PLAYER_NOT_FOUND:
+            return "FOB_LIST_PLAYER_NOT_FOUND";
+        case TPPWebAPI::UpdatePlayerInfoResult::FOB_LIST_FAIL_UNSPECIFIED:
+            return "FOB_LIST_FAIL_UNSPECIFIED";
+        case TPPWebAPI::UpdatePlayerInfoResult::DELETE_FOLLOW_NO_DATA:
+            return "DELETE_FOLLOW_NO_DATA";
+        case TPPWebAPI::UpdatePlayerInfoResult::DELETE_FOLLOW_FAIL_UNSPECIFIED:
+            return "DELETE_FOLLOW_FAIL_UNSPECIFIED";
+        }
+        return "UNKNOWN";
+    }
 
     enum class FobStatus
     {

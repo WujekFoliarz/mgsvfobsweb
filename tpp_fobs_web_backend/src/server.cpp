@@ -25,39 +25,7 @@
 #include "sql/motherbases.hpp"
 #include "sql/names.hpp"
 #include "sql/rankings.hpp"
-
-namespace
-{
-    const char *UpdatePlayerInfoResultName(TPPWebAPI::UpdatePlayerInfoResult result)
-    {
-        switch (result)
-        {
-        case TPPWebAPI::UpdatePlayerInfoResult::UNKNOWN:
-            return "UNKNOWN";
-        case TPPWebAPI::UpdatePlayerInfoResult::SUCCESS:
-            return "SUCCESS";
-        case TPPWebAPI::UpdatePlayerInfoResult::ADD_FOLLOW_NO_DATA:
-            return "ADD_FOLLOW_NO_DATA";
-        case TPPWebAPI::UpdatePlayerInfoResult::ADD_FOLLOW_NO_FOB:
-            return "ADD_FOLLOW_NO_FOB";
-        case TPPWebAPI::UpdatePlayerInfoResult::ADD_FOLLOW_LIMIT:
-            return "ADD_FOLLOW_LIMIT";
-        case TPPWebAPI::UpdatePlayerInfoResult::ADD_FOLLOW_FAIL_UNSPECIFIED:
-            return "ADD_FOLLOW_FAIL_UNSPECIFIED";
-        case TPPWebAPI::UpdatePlayerInfoResult::FOB_LIST_NO_DATA:
-            return "FOB_LIST_NO_DATA";
-        case TPPWebAPI::UpdatePlayerInfoResult::FOB_LIST_PLAYER_NOT_FOUND:
-            return "FOB_LIST_PLAYER_NOT_FOUND";
-        case TPPWebAPI::UpdatePlayerInfoResult::FOB_LIST_FAIL_UNSPECIFIED:
-            return "FOB_LIST_FAIL_UNSPECIFIED";
-        case TPPWebAPI::UpdatePlayerInfoResult::DELETE_FOLLOW_NO_DATA:
-            return "DELETE_FOLLOW_NO_DATA";
-        case TPPWebAPI::UpdatePlayerInfoResult::DELETE_FOLLOW_FAIL_UNSPECIFIED:
-            return "DELETE_FOLLOW_FAIL_UNSPECIFIED";
-        }
-        return "UNKNOWN";
-    }
-}
+#include "sql/steam_avatars.hpp"
 
 class TPPWebAPI::Server::Impl
 {
@@ -128,10 +96,12 @@ public:
     void ResolveSteamNames(std::vector<Player> &players, bool forceRefresh = false)
     {
         const auto namesTable = Tables::Names{};
+        const auto avatarsTable = Tables::SteamAvatars{};
         std::vector<size_t> unresolvedPlayers;
         for (auto &player : players)
         {
             player.SteamName = "[unknown]";
+            player.AvatarUrl.clear();
         }
 
         if (players.empty())
@@ -155,7 +125,19 @@ public:
                     break;
                 }
 
-                if (forceRefresh || players[index].SteamName == "[unknown]")
+                for (const auto &row : db_(
+                         sqlpp::select(avatarsTable.avatarurl)
+                             .from(avatarsTable)
+                             .where(avatarsTable.steamid == players[index].SteamId)))
+                {
+                    if (!row.avatarurl.empty())
+                    {
+                        players[index].AvatarUrl = std::string(row.avatarurl);
+                    }
+                    break;
+                }
+
+                if (forceRefresh || players[index].SteamName == "[unknown]" || players[index].AvatarUrl.empty())
                 {
                     unresolvedPlayers.push_back(index);
                 }
@@ -168,7 +150,7 @@ public:
         }
         if (steamApiKey_.empty())
         {
-            std::println("Steam name lookup skipped: STEAM_WEB_API_KEY is not set");
+            std::println("Steam profile lookup skipped: STEAM_WEB_API_KEY is not set");
             return;
         }
 
@@ -195,12 +177,12 @@ public:
 
             if (response.error)
             {
-                std::println("Steam name lookup failed: {}", response.error.message);
+                std::println("Steam profile lookup failed: {}", response.error.message);
                 continue;
             }
             if (response.status_code != 200)
             {
-                std::println("Steam name lookup returned HTTP {}", response.status_code);
+                std::println("Steam profile lookup returned HTTP {}", response.status_code);
                 continue;
             }
 
@@ -212,11 +194,11 @@ public:
                 !payload["response"].contains("players") ||
                 !payload["response"]["players"].is_array())
             {
-                std::println("Steam name lookup returned an invalid player response");
+                std::println("Steam profile lookup returned an invalid player response");
                 continue;
             }
 
-            std::unordered_map<uint64_t, std::string> names;
+            std::unordered_map<uint64_t, std::pair<std::string, std::string>> profiles;
             for (const auto &steamPlayer : payload["response"]["players"])
             {
                 if (!steamPlayer.is_object() ||
@@ -237,16 +219,29 @@ public:
                     continue;
                 }
 
-                names.emplace(steamId, steamPlayer["personaname"].get<std::string>());
+                std::string avatarUrl;
+                if (steamPlayer.contains("avatarfull") && steamPlayer["avatarfull"].is_string())
+                {
+                    avatarUrl = steamPlayer["avatarfull"].get<std::string>();
+                }
+                profiles.emplace(steamId, std::pair{
+                    steamPlayer["personaname"].get<std::string>(),
+                    std::move(avatarUrl)
+                });
             }
 
             for (size_t index = start; index < end; ++index)
             {
                 auto &player = players[unresolvedPlayers[index]];
-                if (const auto name = names.find(player.SteamId); name != names.end())
+                if (const auto profile = profiles.find(player.SteamId); profile != profiles.end())
                 {
-                    player.SteamName = name->second;
-                    CacheSteamName(player.KonamiId, name->second);
+                    player.SteamName = profile->second.first;
+                    player.AvatarUrl = profile->second.second;
+                    CacheSteamName(player.KonamiId, profile->second.first);
+                    if (!profile->second.second.empty())
+                    {
+                        CacheSteamAvatar(player.SteamId, profile->second.second);
+                    }
                 }
             }
         }
@@ -262,6 +257,18 @@ public:
                      namesTable.playername = name)
                 .on_conflict(namesTable.playerid)
                 .do_update(namesTable.playername = name));
+    }
+
+    void CacheSteamAvatar(uint64_t steamId, const std::string &avatarUrl)
+    {
+        const auto avatarsTable = Tables::SteamAvatars{};
+        std::lock_guard dbLock(dbMutex_);
+        db_(
+            sqlpp::sqlite3::insert_into(avatarsTable)
+                .set(avatarsTable.steamid = steamId,
+                     avatarsTable.avatarurl = avatarUrl)
+                .on_conflict(avatarsTable.steamid)
+                .do_update(avatarsTable.avatarurl = avatarUrl));
     }
 
     void HandleNukes(httplib::Response &res)
@@ -504,6 +511,11 @@ TPPWebAPI::Server::Server() : pImpl_(std::make_unique<Impl>())
         playerid INTEGER PRIMARY KEY,
         playername TEXT NOT NULL DEFAULT '[unknown]'
     ))");
+    this->pImpl_->db_(R"(
+        CREATE TABLE IF NOT EXISTS steam_avatars (
+        steamid BIGINT PRIMARY KEY,
+        avatarurl TEXT NOT NULL
+    ))");
 }
 
 TPPWebAPI::Server::~Server()
@@ -599,7 +611,7 @@ void TPPWebAPI::Server::DataCollector(std::stop_token st)
             std::lock_guard lock(this->pImpl_->tppClientMutex_);
             result = this->pImpl_->tppClient_.CmdGetRanking(rankingRequest);
         }
-        currentRankingIndex++;
+        currentRankingIndex += rankingRequest.num;
 
         if (result.has_value())
         {
@@ -635,7 +647,7 @@ uint64_t TPPWebAPI::Server::GetKonamiIdFromSteamId(uint64_t steamId)
     {
         std::println("Could not resolve Steam ID {} to a Konami ID; UpdatePlayerInfo result: {}",
                      steamId,
-                     UpdatePlayerInfoResultName(updateResult));
+                     UpdatePlayerInfoResultToString(updateResult));
     }
 
     {

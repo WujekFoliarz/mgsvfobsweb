@@ -109,7 +109,7 @@ function setFobPlayerStatus(player, status) {
     player.classList.toggle("blockade", status === FobState.BLOCKADE);
 }
 
-function AddFobPlayer(name, steamId, konamiId, rank, wins, points, state) {
+function AddFobPlayer(name, steamId, avatarUrl, konamiId, rank, wins, points, state) {
     const fobBrowser = document.querySelector(".fob-browser");
     if (!fobBrowser) return;
 
@@ -119,6 +119,7 @@ function AddFobPlayer(name, steamId, konamiId, rank, wins, points, state) {
     const player = document.createElement("div");
     player.classList.add("fob-player");
     player.dataset.steamId = steamId;
+    player.dataset.avatarUrl = avatarUrl;
     player.dataset.konamiId = String(konamiId);
     if (state) {
         setFobPlayerStatus(player, state);
@@ -328,6 +329,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 AddFobPlayer(
                     player.SteamName,
                     String(player.SteamId),
+                    typeof player.AvatarUrl === "string" ? player.AvatarUrl : "",
                     player.KonamiId,
                     player.SneakGrade,
                     player.Win,
@@ -544,7 +546,7 @@ document.addEventListener("DOMContentLoaded", () => {
         handleFobSelection(player);
     });
 
-    function setProfilePicture(steamId) {
+    function setProfilePicture(avatarUrl) {
         profile.setAttribute("aria-busy", "true");
         profilePicture.hidden = true;
         loader.hidden = false;
@@ -559,10 +561,25 @@ document.addEventListener("DOMContentLoaded", () => {
             loader.hidden = true;
             profilePicture.hidden = false;
             profile.setAttribute("aria-busy", "false");
+            profilePicture.onerror = null;
             profilePicture.src = "assets/images/steam_default_pfp.webp";
         };
 
-        profilePicture.src = `https://unavatar.io/steam/profile:${encodeURIComponent(steamId)}`;
+        profilePicture.src = avatarUrl || "assets/images/steam_default_pfp.webp";
+    }
+
+    function getSteamAvatarUrl(avatarUrl) {
+        if (typeof avatarUrl !== "string") return "";
+
+        try {
+            const url = new URL(avatarUrl);
+            const isSteamHost = url.hostname.endsWith(".steamstatic.com") ||
+                url.hostname === "steamcdn-a.akamaihd.net" ||
+                url.hostname === "media.steampowered.com";
+            return url.protocol === "https:" && isSteamHost ? url.href : "";
+        } catch {
+            return "";
+        }
     }
 
     function setName(name) {
@@ -580,7 +597,8 @@ document.addEventListener("DOMContentLoaded", () => {
             name: row.querySelector(".fob-player-name").textContent.trim()
         };
 
-        setProfilePicture(selectedPlayer.steamId)
+        const avatarUrl = getSteamAvatarUrl(row.dataset.avatarUrl);
+        setProfilePicture(avatarUrl);
         setName(selectedPlayer.name);
 
         fobBrowser.querySelectorAll(".fob-player.hover").forEach((selected) => {
