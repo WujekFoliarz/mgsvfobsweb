@@ -47,6 +47,7 @@ const RankTetureUvs = {
 }
 
 const STEAM64_STORAGE_KEY = "mgsvfobs.steam64Id";
+const API_BASE_URL = "https://mgsvfobsweb.mikrus.dev";
 
 const setRankIcon = (element, league, grade) => {
     const uv = league ? RankTetureUvs.league[grade] : RankTetureUvs.fob[grade]
@@ -296,7 +297,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 minSneakGrade: String(gradeBounds.min),
                 maxSneakGrade: String(gradeBounds.max)
             });
-            const response = await fetch(`http://maluch.mikr.us:40283/random-pickup?${query}`);
+            const response = await fetch(`${API_BASE_URL}/random-pickup?${query}`);
             if (!response.ok) {
                 throw new Error(`FOB request failed with HTTP ${response.status}`);
             }
@@ -347,7 +348,7 @@ document.addEventListener("DOMContentLoaded", () => {
     async function requestFobStatus(steamId) {
         const query = new URLSearchParams({ id: steamId });
         const response = await fetch(
-            `http://maluch.mikr.us:40283/get-fob-status-from-steam-id?${query}`
+            `${API_BASE_URL}/get-fob-status-from-steam-id?${query}`
         );
         if (!response.ok) {
             throw new Error(`FOB status request failed with HTTP ${response.status}`);
@@ -424,7 +425,7 @@ document.addEventListener("DOMContentLoaded", () => {
             targetKonamiId
         });
         try {
-            const response = await fetch(`http://maluch.mikr.us:40283/open-wormhole?${query}`);
+            const response = await fetch(`${API_BASE_URL}/open-wormhole?${query}`);
             if (response.status === 200) {
                 completeBlockadePrompt("Wormhole has opened.");
                 return;

@@ -534,6 +534,8 @@ void TPPWebAPI::Server::Start(const std::string &ip, uint32_t port, const std::s
     this->pImpl_->httpSvr_.set_pre_routing_handler(
         [this](const httplib::Request &req, httplib::Response &res)
         {
+            res.set_header("Access-Control-Allow-Origin", "https://wujekfoliarz.github.io");
+
             std::chrono::seconds retryAfter;
             if (!this->pImpl_->IsRateLimited(req.remote_addr, retryAfter))
             {
