@@ -1,0 +1,77 @@
+{
+	"abstract" : true,
+	"backtrace" : 5,
+	"backtraceGraph" : 
+	{
+		"commands" : 
+		[
+			"add_library",
+			"find_package",
+			"_add_build_common",
+			"add_build_component"
+		],
+		"files" : 
+		[
+			"/usr/share/cmake/Modules/FindSQLite3.cmake",
+			"thirdparty/sqlpp23/cmake/sqlpp23_build_targets.cmake",
+			"thirdparty/sqlpp23/CMakeLists.txt"
+		],
+		"nodes" : 
+		[
+			{
+				"file" : 2
+			},
+			{
+				"command" : 3,
+				"file" : 2,
+				"line" : 70,
+				"parent" : 0
+			},
+			{
+				"command" : 2,
+				"file" : 1,
+				"line" : 53,
+				"parent" : 1
+			},
+			{
+				"command" : 1,
+				"file" : 1,
+				"line" : 75,
+				"parent" : 2
+			},
+			{
+				"file" : 0,
+				"parent" : 3
+			},
+			{
+				"command" : 0,
+				"file" : 0,
+				"line" : 123,
+				"parent" : 4
+			}
+		]
+	},
+	"codemodelVersion" : 
+	{
+		"major" : 2,
+		"minor" : 12
+	},
+	"id" : "SQLite::SQLite3::@a3dc8385abdcc87b3e47",
+	"imported" : true,
+	"interfaceIncludes" : 
+	[
+		{
+			"isSystem" : true,
+			"path" : "/usr/include"
+		}
+	],
+	"local" : true,
+	"name" : "SQLite::SQLite3",
+	"paths" : 
+	{
+		"build" : "thirdparty/sqlpp23",
+		"source" : "thirdparty/sqlpp23"
+	},
+	"sources" : [],
+	"type" : "UNKNOWN_LIBRARY"
+}

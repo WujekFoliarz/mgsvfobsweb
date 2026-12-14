@@ -1,0 +1,197 @@
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="index.css">
+    <script src="index.js"></script>
+    <title>MGSV Fobs</title>
+</head>
+
+<body>
+    <div class="app">
+
+        <div class="loading-overlay" role="status" aria-label="Loading" hidden>
+            <div class="loading-squares" aria-hidden="true">
+                <p>&#9632;</p>
+                <p>&#9632;</p>
+                <p>&#9632;</p>
+                <p>&#9632;</p>
+            </div>
+        </div>
+
+        <div class="blockade-prompt-overlay" role="dialog" aria-modal="true"
+            aria-labelledby="blockade-prompt-message" tabindex="-1" hidden>
+            <div class="blockade-prompt">
+                <div class="loading-squares blockade-prompt-squares" aria-hidden="true">
+                    <p>&#9632;</p>
+                    <p>&#9632;</p>
+                    <p>&#9632;</p>
+                    <p>&#9632;</p>
+                </div>
+                <p class="blockade-prompt-message" id="blockade-prompt-message" aria-live="polite">
+                    Connecting to server...
+                </p>
+            </div>
+        </div>
+
+
+        <video autoplay muted loop playsinline preload="auto" poster="assets/images/background.jpg" id="background">
+            <source src="assets/videos/background_loop.webm" type="video/webm">
+        </video>
+
+        <div class="main">
+            <div class="idroid">
+                <h1 style="margin-left: 8%; margin-top: 1%; color:gray; font-size: 1.3em; opacity: 0.9;">IDroid 3.02v
+                </h1>
+
+                <div class="idroid-tab-selection" style="margin-top:3%">
+
+                    <button id="fob-tab" class="tab is-selected" type="button" aria-pressed="false"
+                        aria-controls="fob-panel">
+                        <span class="tab-icon"
+                            style="background: url('assets/images/fob_missions_icon.png') center; background-size: 110%;"
+                            aria-hidden="true"></span>
+                        <span class="tab-text">
+                            <span class="tab-title">FOB BROWSER</span>
+                            <span class="tab-description">Browse FOBs of other players</span>
+                        </span>
+                    </button>
+
+                    <button id="wormhole-tab" class="tab" type="button" aria-pressed="false"
+                        aria-controls="wormhole-panel">
+                        <span class="tab-icon"
+                            style="background: url('assets/images/wormhole.png') center; background-size: 300%;"
+                            aria-hidden="true"></span>
+                        <span class="tab-text">
+                            <span class="tab-title">WORMHOLE TOOL</span>
+                            <span class="tab-description">Open wormholes to other players</span>
+                        </span>
+                    </button>
+
+                    <button id="settings-tab" class="tab" type="button" aria-pressed="false"
+                        aria-controls="settings-panel">
+                        <span class="tab-icon settings-tab-icon" aria-hidden="true">⚙</span>
+                        <span class="tab-text">
+                            <span class="tab-title">SETTINGS</span>
+                            <span class="tab-description">Set your player ID</span>
+                        </span>
+                    </button>
+                </div>
+
+                <section id="fob-panel" class="tab-panel" aria-labelledby="fob-tab" hidden>
+
+                    <div class="fob-categories">
+                        <div class="fob-category is-selected" id="recent-pickup"></div>
+                        <!--<div class="fob-category" id="favourites"></div>-->
+                        <div class="fob-grade-filters">
+                            <div class="fob-grade-dropdown" data-grade-bound="min">
+                                <span class="fob-grade-label">Min</span>
+                                <button class="fob-grade-trigger" type="button" aria-label="Minimum FOB grade"
+                                    aria-expanded="false">
+                                    <span class="fob-grade-icon" aria-hidden="true"></span>
+                                </button>
+                                <div class="fob-grade-menu" role="group" aria-label="Minimum grade choices" hidden>
+                                </div>
+                            </div>
+                            <div class="fob-grade-dropdown" data-grade-bound="max">
+                                <span class="fob-grade-label">Max</span>
+                                <button class="fob-grade-trigger" type="button" aria-label="Maximum FOB grade"
+                                    aria-expanded="false">
+                                    <span class="fob-grade-icon" aria-hidden="true"></span>
+                                </button>
+                                <div class="fob-grade-menu" role="group" aria-label="Maximum grade choices" hidden>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="fob-panel-main">
+                        <div class="fob-browser">
+                            <div class="fob-browser-header">
+                                <div class="fob-browser-header-info">
+                                    <span class="fob-browser-rank-label">Rank</span>
+                                    <span>Nickname</span>
+                                </div>
+                                <div class="fob-player-stats fob-browser-header-stats">
+                                    <span>Wins</span>
+                                    <span>Points</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="fob-details">
+                            <div class="steam-profile">
+                                <div class="profile-picture-loader" role="status" hidden></div>
+                                <img class="profile-picture"
+                                    src="assets/images/steam_default_pfp.webp" />
+                            </div>
+                            <div class="player-details">
+                                <h2 class="player-name">[unknown]</h2>
+                            </div>
+                        </div>
+                    </div>
+                    <button class="back-to-tabs" type="button">Back</button>
+                </section>
+
+                <section id="wormhole-panel" class="tab-panel" aria-labelledby="wormhole-tab" hidden>
+                    <div class="wormhole-panel-inputs">
+                        <div class="tab-panel">
+                            <h3>Defender ID:</h3>
+                            <input type="text" id="defender-id" name="defender-id" inputmode="numeric" required
+                                minlength="4" maxlength="10" size="10" />
+                        </div>
+                        <div class="tab-panel">
+                            <h3>Intruder ID:</h3>
+                            <input type="text" id="intruder-id" name="intruder-id" inputmode="numeric" required
+                                minlength="4" maxlength="10" size="10" />
+                        </div>
+                        <div class="tab-panel">
+                            <div class="type-points-row">
+                                <div class="type-control">
+                                    <h3>Type:</h3>
+                                    <select id="wh-types">
+                                        <option value="black">BLACK</option>
+                                        <option value="friendly">FRIENDLY</option>
+                                    </select>
+                                </div>
+                                <div class="points-control">
+                                    <div class="points-heading">
+                                        <label for="points-slider">Points:</label>
+                                        <output id="points-value" for="points-slider">0</output>
+                                    </div>
+                                    <input type="range" id="points-slider" name="points" min="0" max="1000" value="0">
+                                </div>
+                            </div>
+                        </div>
+                        <div class="tab-panel submit-control">
+                            <button class="send-button">Submit</button>
+                        </div>
+                    </div>
+                    <hr class="idroid-line">
+                    <!--<h4 style="line-height: 1; color: rgba(255, 255, 255, 0.5)">This will not work if you don't know what you're doing.</h4>-->
+                    <button class="back-to-tabs" type="button">Back</button>
+                </section>
+
+                <section id="settings-panel" class="tab-panel" aria-labelledby="settings-tab" hidden>
+                    <div class="settings-content">
+                        <h2>Player Settings</h2>
+                        <form id="player-settings-form" class="settings-form">
+                            <label for="steam64-id">Steam64 ID</label>
+                            <input id="steam64-id" name="steam64-id" type="text" inputmode="numeric"
+                                autocomplete="off" minlength="17" maxlength="17" pattern="[0-9]{17}" required
+                                aria-describedby="steam64-help steam64-status" />
+                            <p id="steam64-help">Paste your 17-digit Steam64 ID. It will be saved in this browser.</p>
+                            <button class="send-button" type="submit">Save ID</button>
+                            <p id="steam64-status" class="settings-status" role="status" aria-live="polite"></p>
+                        </form>
+                    </div>
+                    <button class="back-to-tabs" type="button">Back</button>
+                </section>
+            </div>
+        </div>
+
+    </div>
+</body>
+
+</html>

@@ -1,0 +1,266 @@
+{
+	"abstract" : true,
+	"backtrace" : 3,
+	"backtraceGraph" : 
+	{
+		"commands" : 
+		[
+			"add_library",
+			"_add_build_common",
+			"add_build_component",
+			"target_link_libraries"
+		],
+		"files" : 
+		[
+			"thirdparty/sqlpp23/cmake/sqlpp23_build_targets.cmake",
+			"thirdparty/sqlpp23/CMakeLists.txt"
+		],
+		"nodes" : 
+		[
+			{
+				"file" : 1
+			},
+			{
+				"command" : 2,
+				"file" : 1,
+				"line" : 70,
+				"parent" : 0
+			},
+			{
+				"command" : 1,
+				"file" : 0,
+				"line" : 53,
+				"parent" : 1
+			},
+			{
+				"command" : 0,
+				"file" : 0,
+				"line" : 79,
+				"parent" : 2
+			},
+			{
+				"command" : 3,
+				"file" : 0,
+				"line" : 86,
+				"parent" : 2
+			}
+		]
+	},
+	"codemodelVersion" : 
+	{
+		"major" : 2,
+		"minor" : 12
+	},
+	"fileSets" : 
+	[
+		{
+			"baseDirectories" : 
+			[
+				"thirdparty/sqlpp23/include"
+			],
+			"name" : "HEADERS",
+			"type" : "HEADERS",
+			"visibility" : "INTERFACE"
+		}
+	],
+	"id" : "sqlpp23_sqlite3::@a3dc8385abdcc87b3e47",
+	"interfaceCompileDependencies" : 
+	[
+		{
+			"backtrace" : 4,
+			"id" : "sqlpp23::@a3dc8385abdcc87b3e47"
+		},
+		{
+			"backtrace" : 4,
+			"id" : "SQLite3::SQLite3::@a3dc8385abdcc87b3e47"
+		}
+	],
+	"interfaceIncludes" : 
+	[
+		{
+			"path" : "/home/igor/NVMe-Linux/Projects/mgsvfobsweb/tpp_fobs_web_backend/thirdparty/sqlpp23/include"
+		}
+	],
+	"interfaceLinkLibraries" : 
+	[
+		{
+			"backtrace" : 4,
+			"id" : "sqlpp23::@a3dc8385abdcc87b3e47"
+		},
+		{
+			"backtrace" : 4,
+			"id" : "SQLite3::SQLite3::@a3dc8385abdcc87b3e47"
+		}
+	],
+	"interfaceSources" : 
+	[
+		{
+			"fileSetIndex" : 0,
+			"fileSetIndexes" : 
+			[
+				0
+			],
+			"path" : "thirdparty/sqlpp23/include/sqlpp23/sqlite3/bind_result.h",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"fileSetIndex" : 0,
+			"fileSetIndexes" : 
+			[
+				0
+			],
+			"path" : "thirdparty/sqlpp23/include/sqlpp23/sqlite3/clause/delete_from.h",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"fileSetIndex" : 0,
+			"fileSetIndexes" : 
+			[
+				0
+			],
+			"path" : "thirdparty/sqlpp23/include/sqlpp23/sqlite3/clause/insert.h",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"fileSetIndex" : 0,
+			"fileSetIndexes" : 
+			[
+				0
+			],
+			"path" : "thirdparty/sqlpp23/include/sqlpp23/sqlite3/clause/insert_or.h",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"fileSetIndex" : 0,
+			"fileSetIndexes" : 
+			[
+				0
+			],
+			"path" : "thirdparty/sqlpp23/include/sqlpp23/sqlite3/clause/update.h",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"fileSetIndex" : 0,
+			"fileSetIndexes" : 
+			[
+				0
+			],
+			"path" : "thirdparty/sqlpp23/include/sqlpp23/sqlite3/constraints.h",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"fileSetIndex" : 0,
+			"fileSetIndexes" : 
+			[
+				0
+			],
+			"path" : "thirdparty/sqlpp23/include/sqlpp23/sqlite3/database/connection.h",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"fileSetIndex" : 0,
+			"fileSetIndexes" : 
+			[
+				0
+			],
+			"path" : "thirdparty/sqlpp23/include/sqlpp23/sqlite3/database/connection_config.h",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"fileSetIndex" : 0,
+			"fileSetIndexes" : 
+			[
+				0
+			],
+			"path" : "thirdparty/sqlpp23/include/sqlpp23/sqlite3/database/connection_handle.h",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"fileSetIndex" : 0,
+			"fileSetIndexes" : 
+			[
+				0
+			],
+			"path" : "thirdparty/sqlpp23/include/sqlpp23/sqlite3/database/connection_pool.h",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"fileSetIndex" : 0,
+			"fileSetIndexes" : 
+			[
+				0
+			],
+			"path" : "thirdparty/sqlpp23/include/sqlpp23/sqlite3/database/exception.h",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"fileSetIndex" : 0,
+			"fileSetIndexes" : 
+			[
+				0
+			],
+			"path" : "thirdparty/sqlpp23/include/sqlpp23/sqlite3/database/serializer_context.h",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"fileSetIndex" : 0,
+			"fileSetIndexes" : 
+			[
+				0
+			],
+			"path" : "thirdparty/sqlpp23/include/sqlpp23/sqlite3/prepared_statement.h",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"fileSetIndex" : 0,
+			"fileSetIndexes" : 
+			[
+				0
+			],
+			"path" : "thirdparty/sqlpp23/include/sqlpp23/sqlite3/sqlite3.h",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"fileSetIndex" : 0,
+			"fileSetIndexes" : 
+			[
+				0
+			],
+			"path" : "thirdparty/sqlpp23/include/sqlpp23/sqlite3/to_sql_string.h",
+			"sourceGroupIndex" : 0
+		}
+	],
+	"name" : "sqlpp23_sqlite3",
+	"paths" : 
+	{
+		"build" : "thirdparty/sqlpp23",
+		"source" : "thirdparty/sqlpp23"
+	},
+	"sourceGroups" : 
+	[
+		{
+			"interfaceSourceIndexes" : 
+			[
+				0,
+				1,
+				2,
+				3,
+				4,
+				5,
+				6,
+				7,
+				8,
+				9,
+				10,
+				11,
+				12,
+				13,
+				14
+			],
+			"name" : "Header Files",
+			"sourceIndexes" : []
+		}
+	],
+	"sources" : [],
+	"type" : "INTERFACE_LIBRARY"
+}

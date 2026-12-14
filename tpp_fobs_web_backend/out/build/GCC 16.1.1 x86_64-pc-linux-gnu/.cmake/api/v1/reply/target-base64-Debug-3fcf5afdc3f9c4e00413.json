@@ -1,0 +1,47 @@
+{
+	"abstract" : true,
+	"backtrace" : 1,
+	"backtraceGraph" : 
+	{
+		"commands" : 
+		[
+			"add_library"
+		],
+		"files" : 
+		[
+			"/home/igor/NVMe-Linux/Projects/mgsvfobsweb/tpp_client_api/thirdparty/base64/CMakeLists.txt"
+		],
+		"nodes" : 
+		[
+			{
+				"file" : 0
+			},
+			{
+				"command" : 0,
+				"file" : 0,
+				"line" : 46,
+				"parent" : 0
+			}
+		]
+	},
+	"codemodelVersion" : 
+	{
+		"major" : 2,
+		"minor" : 12
+	},
+	"id" : "base64::@6cb504c3a63572e5658e",
+	"interfaceIncludes" : 
+	[
+		{
+			"path" : "/home/igor/NVMe-Linux/Projects/mgsvfobsweb/tpp_client_api/thirdparty/base64/include"
+		}
+	],
+	"name" : "base64",
+	"paths" : 
+	{
+		"build" : "/home/igor/NVMe-Linux/Projects/mgsvfobsweb/tpp_fobs_web_backend/out/build/tpp_client_api/thirdparty/base64",
+		"source" : "/home/igor/NVMe-Linux/Projects/mgsvfobsweb/tpp_client_api/thirdparty/base64"
+	},
+	"sources" : [],
+	"type" : "INTERFACE_LIBRARY"
+}

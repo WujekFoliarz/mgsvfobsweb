@@ -1,0 +1,896 @@
+{
+	"backtraceGraph" : 
+	{
+		"commands" : 
+		[
+			"install",
+			"_add_build_common",
+			"add_build_core",
+			"add_build_component"
+		],
+		"files" : 
+		[
+			"thirdparty/sqlpp23/cmake/sqlpp23_build_targets.cmake",
+			"thirdparty/sqlpp23/CMakeLists.txt"
+		],
+		"nodes" : 
+		[
+			{
+				"file" : 1
+			},
+			{
+				"command" : 2,
+				"file" : 1,
+				"line" : 56,
+				"parent" : 0
+			},
+			{
+				"command" : 1,
+				"file" : 0,
+				"line" : 33,
+				"parent" : 1
+			},
+			{
+				"command" : 0,
+				"file" : 0,
+				"line" : 99,
+				"parent" : 2
+			},
+			{
+				"command" : 0,
+				"file" : 0,
+				"line" : 104,
+				"parent" : 2
+			},
+			{
+				"command" : 0,
+				"file" : 0,
+				"line" : 111,
+				"parent" : 2
+			},
+			{
+				"command" : 3,
+				"file" : 1,
+				"line" : 70,
+				"parent" : 0
+			},
+			{
+				"command" : 1,
+				"file" : 0,
+				"line" : 53,
+				"parent" : 6
+			},
+			{
+				"command" : 0,
+				"file" : 0,
+				"line" : 99,
+				"parent" : 7
+			},
+			{
+				"command" : 0,
+				"file" : 0,
+				"line" : 104,
+				"parent" : 7
+			},
+			{
+				"command" : 0,
+				"file" : 0,
+				"line" : 111,
+				"parent" : 7
+			},
+			{
+				"command" : 0,
+				"file" : 1,
+				"line" : 86,
+				"parent" : 0
+			},
+			{
+				"command" : 0,
+				"file" : 1,
+				"line" : 95,
+				"parent" : 0
+			}
+		]
+	},
+	"codemodelVersion" : 
+	{
+		"major" : 2,
+		"minor" : 12
+	},
+	"installers" : 
+	[
+		{
+			"backtrace" : 3,
+			"component" : "Unspecified",
+			"destination" : "lib/cmake/Sqlpp23",
+			"paths" : 
+			[
+				"thirdparty/sqlpp23/cmake/configs/Sqlpp23Config.cmake"
+			],
+			"type" : "file"
+		},
+		{
+			"backtrace" : 4,
+			"component" : "Unspecified",
+			"destination" : "include",
+			"fileSetDirectories" : 
+			[
+				"thirdparty/sqlpp23/include"
+			],
+			"fileSetName" : "HEADERS",
+			"fileSetTarget" : 
+			{
+				"id" : "sqlpp23::@a3dc8385abdcc87b3e47",
+				"index" : 19
+			},
+			"fileSetType" : "HEADERS",
+			"paths" : 
+			[
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/sqlpp23.h",
+					"to" : "sqlpp23/sqlpp23.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/aggregate_function.h",
+					"to" : "sqlpp23/core/aggregate_function.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/chrono.h",
+					"to" : "sqlpp23/core/chrono.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/concepts.h",
+					"to" : "sqlpp23/core/concepts.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/consistent.h",
+					"to" : "sqlpp23/core/consistent.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/data_type.h",
+					"to" : "sqlpp23/core/data_type.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/debug_logger.h",
+					"to" : "sqlpp23/core/debug_logger.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/default_value.h",
+					"to" : "sqlpp23/core/default_value.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/field_spec.h",
+					"to" : "sqlpp23/core/field_spec.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/function.h",
+					"to" : "sqlpp23/core/function.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/hidden.h",
+					"to" : "sqlpp23/core/hidden.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/log_category.h",
+					"to" : "sqlpp23/core/log_category.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/logic.h",
+					"to" : "sqlpp23/core/logic.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/no_data.h",
+					"to" : "sqlpp23/core/no_data.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/noop.h",
+					"to" : "sqlpp23/core/noop.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/noop_fwd.h",
+					"to" : "sqlpp23/core/noop_fwd.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/operator.h",
+					"to" : "sqlpp23/core/operator.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/reader.h",
+					"to" : "sqlpp23/core/reader.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/result.h",
+					"to" : "sqlpp23/core/result.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/result_type_provider.h",
+					"to" : "sqlpp23/core/result_type_provider.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/to_sql_string.h",
+					"to" : "sqlpp23/core/to_sql_string.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/tuple_to_sql_string.h",
+					"to" : "sqlpp23/core/tuple_to_sql_string.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/type_traits.h",
+					"to" : "sqlpp23/core/type_traits.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/unconditional.h",
+					"to" : "sqlpp23/core/unconditional.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/wrapped_static_assert.h",
+					"to" : "sqlpp23/core/wrapped_static_assert.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/wrong.h",
+					"to" : "sqlpp23/core/wrong.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/aggregate_function/avg.h",
+					"to" : "sqlpp23/core/aggregate_function/avg.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/aggregate_function/count.h",
+					"to" : "sqlpp23/core/aggregate_function/count.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/aggregate_function/enable_over.h",
+					"to" : "sqlpp23/core/aggregate_function/enable_over.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/aggregate_function/max.h",
+					"to" : "sqlpp23/core/aggregate_function/max.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/aggregate_function/min.h",
+					"to" : "sqlpp23/core/aggregate_function/min.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/aggregate_function/over.h",
+					"to" : "sqlpp23/core/aggregate_function/over.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/aggregate_function/sum.h",
+					"to" : "sqlpp23/core/aggregate_function/sum.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/basic/all_of.h",
+					"to" : "sqlpp23/core/basic/all_of.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/basic/column.h",
+					"to" : "sqlpp23/core/basic/column.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/basic/column_fwd.h",
+					"to" : "sqlpp23/core/basic/column_fwd.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/basic/enable_join.h",
+					"to" : "sqlpp23/core/basic/enable_join.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/basic/join.h",
+					"to" : "sqlpp23/core/basic/join.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/basic/join_fwd.h",
+					"to" : "sqlpp23/core/basic/join_fwd.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/basic/parameter.h",
+					"to" : "sqlpp23/core/basic/parameter.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/basic/parameterized_verbatim.h",
+					"to" : "sqlpp23/core/basic/parameterized_verbatim.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/basic/schema.h",
+					"to" : "sqlpp23/core/basic/schema.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/basic/schema_qualified_table.h",
+					"to" : "sqlpp23/core/basic/schema_qualified_table.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/basic/star.h",
+					"to" : "sqlpp23/core/basic/star.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/basic/table.h",
+					"to" : "sqlpp23/core/basic/table.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/basic/table_as.h",
+					"to" : "sqlpp23/core/basic/table_as.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/basic/table_columns.h",
+					"to" : "sqlpp23/core/basic/table_columns.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/basic/table_ref.h",
+					"to" : "sqlpp23/core/basic/table_ref.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/basic/value.h",
+					"to" : "sqlpp23/core/basic/value.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/basic/verbatim.h",
+					"to" : "sqlpp23/core/basic/verbatim.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/basic/verbatim_table.h",
+					"to" : "sqlpp23/core/basic/verbatim_table.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/clause/cte.h",
+					"to" : "sqlpp23/core/clause/cte.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/clause/delete_from.h",
+					"to" : "sqlpp23/core/clause/delete_from.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/clause/expression_static_check.h",
+					"to" : "sqlpp23/core/clause/expression_static_check.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/clause/for_update.h",
+					"to" : "sqlpp23/core/clause/for_update.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/clause/from.h",
+					"to" : "sqlpp23/core/clause/from.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/clause/group_by.h",
+					"to" : "sqlpp23/core/clause/group_by.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/clause/having.h",
+					"to" : "sqlpp23/core/clause/having.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/clause/insert.h",
+					"to" : "sqlpp23/core/clause/insert.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/clause/insert_value.h",
+					"to" : "sqlpp23/core/clause/insert_value.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/clause/insert_value_list.h",
+					"to" : "sqlpp23/core/clause/insert_value_list.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/clause/into.h",
+					"to" : "sqlpp23/core/clause/into.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/clause/limit.h",
+					"to" : "sqlpp23/core/clause/limit.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/clause/offset.h",
+					"to" : "sqlpp23/core/clause/offset.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/clause/on_conflict.h",
+					"to" : "sqlpp23/core/clause/on_conflict.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/clause/on_conflict_do_nothing.h",
+					"to" : "sqlpp23/core/clause/on_conflict_do_nothing.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/clause/on_conflict_do_update.h",
+					"to" : "sqlpp23/core/clause/on_conflict_do_update.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/clause/order_by.h",
+					"to" : "sqlpp23/core/clause/order_by.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/clause/returning.h",
+					"to" : "sqlpp23/core/clause/returning.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/clause/select.h",
+					"to" : "sqlpp23/core/clause/select.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/clause/select_as.h",
+					"to" : "sqlpp23/core/clause/select_as.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/clause/select_column_list.h",
+					"to" : "sqlpp23/core/clause/select_column_list.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/clause/select_column_traits.h",
+					"to" : "sqlpp23/core/clause/select_column_traits.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/clause/select_columns_aggregate_check.h",
+					"to" : "sqlpp23/core/clause/select_columns_aggregate_check.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/clause/select_flags.h",
+					"to" : "sqlpp23/core/clause/select_flags.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/clause/simple_column.h",
+					"to" : "sqlpp23/core/clause/simple_column.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/clause/single_table.h",
+					"to" : "sqlpp23/core/clause/single_table.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/clause/truncate.h",
+					"to" : "sqlpp23/core/clause/truncate.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/clause/union.h",
+					"to" : "sqlpp23/core/clause/union.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/clause/union_flags.h",
+					"to" : "sqlpp23/core/clause/union_flags.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/clause/union_order_by.h",
+					"to" : "sqlpp23/core/clause/union_order_by.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/clause/update.h",
+					"to" : "sqlpp23/core/clause/update.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/clause/update_set_list.h",
+					"to" : "sqlpp23/core/clause/update_set_list.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/clause/using.h",
+					"to" : "sqlpp23/core/clause/using.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/clause/verbatim_clause.h",
+					"to" : "sqlpp23/core/clause/verbatim_clause.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/clause/where.h",
+					"to" : "sqlpp23/core/clause/where.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/clause/with.h",
+					"to" : "sqlpp23/core/clause/with.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/database/connection.h",
+					"to" : "sqlpp23/core/database/connection.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/database/connection_pool.h",
+					"to" : "sqlpp23/core/database/connection_pool.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/database/exception.h",
+					"to" : "sqlpp23/core/database/exception.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/database/parameter_list.h",
+					"to" : "sqlpp23/core/database/parameter_list.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/database/prepared_delete.h",
+					"to" : "sqlpp23/core/database/prepared_delete.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/database/prepared_execute.h",
+					"to" : "sqlpp23/core/database/prepared_execute.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/database/prepared_insert.h",
+					"to" : "sqlpp23/core/database/prepared_insert.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/database/prepared_select.h",
+					"to" : "sqlpp23/core/database/prepared_select.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/database/prepared_update.h",
+					"to" : "sqlpp23/core/database/prepared_update.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/database/transaction.h",
+					"to" : "sqlpp23/core/database/transaction.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/detail/circular_buffer.h",
+					"to" : "sqlpp23/core/detail/circular_buffer.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/detail/fixed_string.h",
+					"to" : "sqlpp23/core/detail/fixed_string.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/detail/flat_tuple.h",
+					"to" : "sqlpp23/core/detail/flat_tuple.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/detail/get_first.h",
+					"to" : "sqlpp23/core/detail/get_first.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/detail/get_last.h",
+					"to" : "sqlpp23/core/detail/get_last.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/detail/parse_date_time.h",
+					"to" : "sqlpp23/core/detail/parse_date_time.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/detail/pick_arg.h",
+					"to" : "sqlpp23/core/detail/pick_arg.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/detail/type_set.h",
+					"to" : "sqlpp23/core/detail/type_set.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/detail/type_vector.h",
+					"to" : "sqlpp23/core/detail/type_vector.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/function/coalesce.h",
+					"to" : "sqlpp23/core/function/coalesce.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/function/concat.h",
+					"to" : "sqlpp23/core/function/concat.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/function/current_date.h",
+					"to" : "sqlpp23/core/function/current_date.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/function/current_time.h",
+					"to" : "sqlpp23/core/function/current_time.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/function/current_timestamp.h",
+					"to" : "sqlpp23/core/function/current_timestamp.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/function/lower.h",
+					"to" : "sqlpp23/core/function/lower.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/function/trim.h",
+					"to" : "sqlpp23/core/function/trim.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/function/upper.h",
+					"to" : "sqlpp23/core/function/upper.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/name/char_sequence.h",
+					"to" : "sqlpp23/core/name/char_sequence.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/name/common_aliases.h",
+					"to" : "sqlpp23/core/name/common_aliases.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/name/create_name_tag.h",
+					"to" : "sqlpp23/core/name/create_name_tag.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/name/create_reflection_name_tag.h",
+					"to" : "sqlpp23/core/name/create_reflection_name_tag.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/name/name_tag.h",
+					"to" : "sqlpp23/core/name/name_tag.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/operator/any.h",
+					"to" : "sqlpp23/core/operator/any.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/operator/arithmetic_expression.h",
+					"to" : "sqlpp23/core/operator/arithmetic_expression.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/operator/as_expression.h",
+					"to" : "sqlpp23/core/operator/as_expression.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/operator/as_expression_fwd.h",
+					"to" : "sqlpp23/core/operator/as_expression_fwd.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/operator/assign_expression.h",
+					"to" : "sqlpp23/core/operator/assign_expression.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/operator/between_expression.h",
+					"to" : "sqlpp23/core/operator/between_expression.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/operator/bit_expression.h",
+					"to" : "sqlpp23/core/operator/bit_expression.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/operator/case.h",
+					"to" : "sqlpp23/core/operator/case.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/operator/cast.h",
+					"to" : "sqlpp23/core/operator/cast.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/operator/comparison_expression.h",
+					"to" : "sqlpp23/core/operator/comparison_expression.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/operator/comparison_functions.h",
+					"to" : "sqlpp23/core/operator/comparison_functions.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/operator/enable_as.h",
+					"to" : "sqlpp23/core/operator/enable_as.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/operator/enable_comparison.h",
+					"to" : "sqlpp23/core/operator/enable_comparison.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/operator/exists_expression.h",
+					"to" : "sqlpp23/core/operator/exists_expression.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/operator/in_expression.h",
+					"to" : "sqlpp23/core/operator/in_expression.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/operator/logical_expression.h",
+					"to" : "sqlpp23/core/operator/logical_expression.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/operator/sort_order_expression.h",
+					"to" : "sqlpp23/core/operator/sort_order_expression.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/query/bind_field.h",
+					"to" : "sqlpp23/core/query/bind_field.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/query/bind_parameter.h",
+					"to" : "sqlpp23/core/query/bind_parameter.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/query/dynamic.h",
+					"to" : "sqlpp23/core/query/dynamic.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/query/dynamic_fwd.h",
+					"to" : "sqlpp23/core/query/dynamic_fwd.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/query/read_field.h",
+					"to" : "sqlpp23/core/query/read_field.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/query/result_row.h",
+					"to" : "sqlpp23/core/query/result_row.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/query/result_row_fwd.h",
+					"to" : "sqlpp23/core/query/result_row_fwd.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/query/statement.h",
+					"to" : "sqlpp23/core/query/statement.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/query/statement_constructor_arg.h",
+					"to" : "sqlpp23/core/query/statement_constructor_arg.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/query/statement_fwd.h",
+					"to" : "sqlpp23/core/query/statement_fwd.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/query/statement_handler.h",
+					"to" : "sqlpp23/core/query/statement_handler.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/type_traits/aggregates.h",
+					"to" : "sqlpp23/core/type_traits/aggregates.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/type_traits/ctes_of.h",
+					"to" : "sqlpp23/core/type_traits/ctes_of.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/type_traits/data_type.h",
+					"to" : "sqlpp23/core/type_traits/data_type.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/type_traits/nodes_of.h",
+					"to" : "sqlpp23/core/type_traits/nodes_of.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/type_traits/optional.h",
+					"to" : "sqlpp23/core/type_traits/optional.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/core/type_traits/tables_of.h",
+					"to" : "sqlpp23/core/type_traits/tables_of.h"
+				}
+			],
+			"type" : "fileSet"
+		},
+		{
+			"backtrace" : 5,
+			"component" : "Unspecified",
+			"destination" : "lib/cmake/Sqlpp23",
+			"exportName" : "Sqlpp23CoreTargets",
+			"exportTargets" : 
+			[
+				{
+					"id" : "sqlpp23::@a3dc8385abdcc87b3e47",
+					"index" : 19
+				}
+			],
+			"paths" : 
+			[
+				"thirdparty/sqlpp23/CMakeFiles/Export/399228988f4bc8eec86885e15df250fe/Sqlpp23CoreTargets.cmake"
+			],
+			"type" : "export"
+		},
+		{
+			"backtrace" : 8,
+			"component" : "Unspecified",
+			"destination" : "lib/cmake/Sqlpp23",
+			"paths" : 
+			[
+				"thirdparty/sqlpp23/cmake/configs/Sqlpp23SQLite3Config.cmake"
+			],
+			"type" : "file"
+		},
+		{
+			"backtrace" : 9,
+			"component" : "Unspecified",
+			"destination" : "include",
+			"fileSetDirectories" : 
+			[
+				"thirdparty/sqlpp23/include"
+			],
+			"fileSetName" : "HEADERS",
+			"fileSetTarget" : 
+			{
+				"id" : "sqlpp23_sqlite3::@a3dc8385abdcc87b3e47",
+				"index" : 21
+			},
+			"fileSetType" : "HEADERS",
+			"paths" : 
+			[
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/sqlite3/bind_result.h",
+					"to" : "sqlpp23/sqlite3/bind_result.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/sqlite3/constraints.h",
+					"to" : "sqlpp23/sqlite3/constraints.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/sqlite3/prepared_statement.h",
+					"to" : "sqlpp23/sqlite3/prepared_statement.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/sqlite3/sqlite3.h",
+					"to" : "sqlpp23/sqlite3/sqlite3.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/sqlite3/to_sql_string.h",
+					"to" : "sqlpp23/sqlite3/to_sql_string.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/sqlite3/clause/delete_from.h",
+					"to" : "sqlpp23/sqlite3/clause/delete_from.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/sqlite3/clause/insert.h",
+					"to" : "sqlpp23/sqlite3/clause/insert.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/sqlite3/clause/insert_or.h",
+					"to" : "sqlpp23/sqlite3/clause/insert_or.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/sqlite3/clause/update.h",
+					"to" : "sqlpp23/sqlite3/clause/update.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/sqlite3/database/connection.h",
+					"to" : "sqlpp23/sqlite3/database/connection.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/sqlite3/database/connection_config.h",
+					"to" : "sqlpp23/sqlite3/database/connection_config.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/sqlite3/database/connection_handle.h",
+					"to" : "sqlpp23/sqlite3/database/connection_handle.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/sqlite3/database/connection_pool.h",
+					"to" : "sqlpp23/sqlite3/database/connection_pool.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/sqlite3/database/exception.h",
+					"to" : "sqlpp23/sqlite3/database/exception.h"
+				},
+				{
+					"from" : "thirdparty/sqlpp23/include/sqlpp23/sqlite3/database/serializer_context.h",
+					"to" : "sqlpp23/sqlite3/database/serializer_context.h"
+				}
+			],
+			"type" : "fileSet"
+		},
+		{
+			"backtrace" : 10,
+			"component" : "Unspecified",
+			"destination" : "lib/cmake/Sqlpp23",
+			"exportName" : "Sqlpp23SQLite3Targets",
+			"exportTargets" : 
+			[
+				{
+					"id" : "sqlpp23_sqlite3::@a3dc8385abdcc87b3e47",
+					"index" : 21
+				}
+			],
+			"paths" : 
+			[
+				"thirdparty/sqlpp23/CMakeFiles/Export/399228988f4bc8eec86885e15df250fe/Sqlpp23SQLite3Targets.cmake"
+			],
+			"type" : "export"
+		},
+		{
+			"backtrace" : 11,
+			"component" : "Unspecified",
+			"destination" : "bin",
+			"paths" : 
+			[
+				"thirdparty/sqlpp23/scripts/sqlpp23-ddl2cpp"
+			],
+			"type" : "file"
+		},
+		{
+			"backtrace" : 12,
+			"component" : "Unspecified",
+			"destination" : "lib/cmake/Sqlpp23",
+			"paths" : 
+			[
+				"out/build/GCC 16.1.1 x86_64-pc-linux-gnu/thirdparty/sqlpp23/Sqlpp23ConfigVersion.cmake"
+			],
+			"type" : "file"
+		}
+	],
+	"paths" : 
+	{
+		"build" : "thirdparty/sqlpp23",
+		"source" : "thirdparty/sqlpp23"
+	}
+}

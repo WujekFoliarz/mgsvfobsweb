@@ -1,0 +1,114 @@
+{
+	"archive" : {},
+	"artifacts" : 
+	[
+		{
+			"path" : "/home/igor/NVMe-Linux/Projects/mgsvfobsweb/tpp_fobs_web_backend/out/build/tpp_client_api/thirdparty/Blowfish/libblowfish.a"
+		}
+	],
+	"backtrace" : 1,
+	"backtraceGraph" : 
+	{
+		"commands" : 
+		[
+			"add_library",
+			"target_include_directories"
+		],
+		"files" : 
+		[
+			"/home/igor/NVMe-Linux/Projects/mgsvfobsweb/tpp_client_api/thirdparty/Blowfish/CMakeLists.txt"
+		],
+		"nodes" : 
+		[
+			{
+				"file" : 0
+			},
+			{
+				"command" : 0,
+				"file" : 0,
+				"line" : 4,
+				"parent" : 0
+			},
+			{
+				"command" : 1,
+				"file" : 0,
+				"line" : 5,
+				"parent" : 0
+			}
+		]
+	},
+	"codemodelVersion" : 
+	{
+		"major" : 2,
+		"minor" : 12
+	},
+	"compileGroups" : 
+	[
+		{
+			"compileCommandFragments" : 
+			[
+				{
+					"fragment" : "-g -std=gnu++23"
+				}
+			],
+			"includes" : 
+			[
+				{
+					"backtrace" : 2,
+					"path" : "/home/igor/NVMe-Linux/Projects/mgsvfobsweb/tpp_client_api/thirdparty/Blowfish"
+				}
+			],
+			"language" : "CXX",
+			"languageStandard" : 
+			{
+				"backtraces" : 
+				[
+					1
+				],
+				"standard" : "23"
+			},
+			"sourceIndexes" : 
+			[
+				0
+			]
+		}
+	],
+	"id" : "blowfish::@2110e9d24e3f52b23208",
+	"interfaceIncludes" : 
+	[
+		{
+			"path" : "/home/igor/NVMe-Linux/Projects/mgsvfobsweb/tpp_client_api/thirdparty/Blowfish"
+		}
+	],
+	"name" : "blowfish",
+	"nameOnDisk" : "libblowfish.a",
+	"paths" : 
+	{
+		"build" : "/home/igor/NVMe-Linux/Projects/mgsvfobsweb/tpp_fobs_web_backend/out/build/tpp_client_api/thirdparty/Blowfish",
+		"source" : "/home/igor/NVMe-Linux/Projects/mgsvfobsweb/tpp_client_api/thirdparty/Blowfish"
+	},
+	"sourceGroups" : 
+	[
+		{
+			"name" : "Source Files",
+			"sourceIndexes" : 
+			[
+				0
+			]
+		}
+	],
+	"sources" : 
+	[
+		{
+			"backtrace" : 1,
+			"backtraces" : 
+			[
+				1
+			],
+			"compileGroupIndex" : 0,
+			"path" : "/home/igor/NVMe-Linux/Projects/mgsvfobsweb/tpp_client_api/thirdparty/Blowfish/blowfish.cpp",
+			"sourceGroupIndex" : 0
+		}
+	],
+	"type" : "STATIC_LIBRARY"
+}

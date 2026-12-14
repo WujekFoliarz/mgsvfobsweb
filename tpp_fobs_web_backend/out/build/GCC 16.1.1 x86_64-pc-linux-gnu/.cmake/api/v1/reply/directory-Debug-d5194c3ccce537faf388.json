@@ -1,0 +1,64 @@
+{
+	"backtraceGraph" : 
+	{
+		"commands" : 
+		[
+			"install"
+		],
+		"files" : 
+		[
+			"/home/igor/NVMe-Linux/Projects/mgsvfobsweb/tpp_client_api/thirdparty/cpr/include/CMakeLists.txt"
+		],
+		"nodes" : 
+		[
+			{
+				"file" : 0
+			},
+			{
+				"command" : 0,
+				"file" : 0,
+				"line" : 105,
+				"parent" : 0
+			},
+			{
+				"command" : 0,
+				"file" : 0,
+				"line" : 106,
+				"parent" : 0
+			}
+		]
+	},
+	"codemodelVersion" : 
+	{
+		"major" : 2,
+		"minor" : 12
+	},
+	"installers" : 
+	[
+		{
+			"backtrace" : 1,
+			"component" : "Unspecified",
+			"destination" : "include",
+			"paths" : 
+			[
+				"/home/igor/NVMe-Linux/Projects/mgsvfobsweb/tpp_client_api/thirdparty/cpr/include/cpr"
+			],
+			"type" : "directory"
+		},
+		{
+			"backtrace" : 2,
+			"component" : "Unspecified",
+			"destination" : "include",
+			"paths" : 
+			[
+				"out/build/tpp_client_api/thirdparty/cpr/cpr_generated_includes/cpr"
+			],
+			"type" : "directory"
+		}
+	],
+	"paths" : 
+	{
+		"build" : "/home/igor/NVMe-Linux/Projects/mgsvfobsweb/tpp_fobs_web_backend/out/build/tpp_client_api/thirdparty/cpr/include",
+		"source" : "/home/igor/NVMe-Linux/Projects/mgsvfobsweb/tpp_client_api/thirdparty/cpr/include"
+	}
+}

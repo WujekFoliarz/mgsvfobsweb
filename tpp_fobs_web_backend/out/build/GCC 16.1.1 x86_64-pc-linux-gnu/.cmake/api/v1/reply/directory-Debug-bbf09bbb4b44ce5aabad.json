@@ -1,0 +1,91 @@
+{
+	"backtraceGraph" : 
+	{
+		"commands" : 
+		[
+			"install"
+		],
+		"files" : 
+		[
+			"/home/igor/NVMe-Linux/Projects/mgsvfobsweb/tpp_client_api/thirdparty/cpr/cpr/CMakeLists.txt"
+		],
+		"nodes" : 
+		[
+			{
+				"file" : 0
+			},
+			{
+				"command" : 0,
+				"file" : 0,
+				"line" : 54,
+				"parent" : 0
+			},
+			{
+				"command" : 0,
+				"file" : 0,
+				"line" : 82,
+				"parent" : 0
+			},
+			{
+				"command" : 0,
+				"file" : 0,
+				"line" : 88,
+				"parent" : 0
+			}
+		]
+	},
+	"codemodelVersion" : 
+	{
+		"major" : 2,
+		"minor" : 12
+	},
+	"installers" : 
+	[
+		{
+			"backtrace" : 1,
+			"component" : "Unspecified",
+			"destination" : "lib",
+			"paths" : 
+			[
+				"/home/igor/NVMe-Linux/Projects/mgsvfobsweb/tpp_fobs_web_backend/out/build/tpp_client_api/thirdparty/cpr/cpr/libcpr.a"
+			],
+			"targetId" : "cpr::@4ebbcffdc987b49b4cc0",
+			"targetIndex" : 29,
+			"type" : "target"
+		},
+		{
+			"backtrace" : 2,
+			"component" : "Unspecified",
+			"destination" : "lib/cmake/cpr",
+			"paths" : 
+			[
+				"out/build/tpp_client_api/thirdparty/cpr/cpr/cprConfig.cmake",
+				"out/build/tpp_client_api/thirdparty/cpr/cpr/cprConfigVersion.cmake"
+			],
+			"type" : "file"
+		},
+		{
+			"backtrace" : 3,
+			"component" : "Unspecified",
+			"destination" : "lib/cmake/cpr",
+			"exportName" : "cprTargets",
+			"exportTargets" : 
+			[
+				{
+					"id" : "cpr::@4ebbcffdc987b49b4cc0",
+					"index" : 29
+				}
+			],
+			"paths" : 
+			[
+				"/home/igor/NVMe-Linux/Projects/mgsvfobsweb/tpp_fobs_web_backend/out/build/tpp_client_api/thirdparty/cpr/cpr/CMakeFiles/Export/9cbb545e1300ea60881e0aa5742b2a45/cprTargets.cmake"
+			],
+			"type" : "export"
+		}
+	],
+	"paths" : 
+	{
+		"build" : "/home/igor/NVMe-Linux/Projects/mgsvfobsweb/tpp_fobs_web_backend/out/build/tpp_client_api/thirdparty/cpr/cpr",
+		"source" : "/home/igor/NVMe-Linux/Projects/mgsvfobsweb/tpp_client_api/thirdparty/cpr/cpr"
+	}
+}

@@ -1,0 +1,178 @@
+{
+	"abstract" : true,
+	"backtrace" : 3,
+	"backtraceGraph" : 
+	{
+		"commands" : 
+		[
+			"add_library",
+			"_add_build_common",
+			"add_build_component",
+			"target_link_libraries"
+		],
+		"files" : 
+		[
+			"thirdparty/sqlpp23/cmake/sqlpp23_build_targets.cmake",
+			"thirdparty/sqlpp23/CMakeLists.txt"
+		],
+		"nodes" : 
+		[
+			{
+				"file" : 1
+			},
+			{
+				"command" : 2,
+				"file" : 1,
+				"line" : 59,
+				"parent" : 0
+			},
+			{
+				"command" : 1,
+				"file" : 0,
+				"line" : 53,
+				"parent" : 1
+			},
+			{
+				"command" : 0,
+				"file" : 0,
+				"line" : 79,
+				"parent" : 2
+			},
+			{
+				"command" : 3,
+				"file" : 0,
+				"line" : 86,
+				"parent" : 2
+			}
+		]
+	},
+	"codemodelVersion" : 
+	{
+		"major" : 2,
+		"minor" : 12
+	},
+	"fileSets" : 
+	[
+		{
+			"baseDirectories" : 
+			[
+				"thirdparty/sqlpp23/include"
+			],
+			"name" : "HEADERS",
+			"type" : "HEADERS",
+			"visibility" : "INTERFACE"
+		}
+	],
+	"id" : "sqlpp23_mock_db::@a3dc8385abdcc87b3e47",
+	"interfaceCompileDependencies" : 
+	[
+		{
+			"backtrace" : 4,
+			"id" : "sqlpp23::@a3dc8385abdcc87b3e47"
+		}
+	],
+	"interfaceIncludes" : 
+	[
+		{
+			"path" : "/home/igor/NVMe-Linux/Projects/mgsvfobsweb/tpp_fobs_web_backend/thirdparty/sqlpp23/include"
+		}
+	],
+	"interfaceLinkLibraries" : 
+	[
+		{
+			"backtrace" : 4,
+			"id" : "sqlpp23::@a3dc8385abdcc87b3e47"
+		}
+	],
+	"interfaceSources" : 
+	[
+		{
+			"fileSetIndex" : 0,
+			"fileSetIndexes" : 
+			[
+				0
+			],
+			"path" : "thirdparty/sqlpp23/include/sqlpp23/mock_db/database/connection.h",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"fileSetIndex" : 0,
+			"fileSetIndexes" : 
+			[
+				0
+			],
+			"path" : "thirdparty/sqlpp23/include/sqlpp23/mock_db/database/connection_config.h",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"fileSetIndex" : 0,
+			"fileSetIndexes" : 
+			[
+				0
+			],
+			"path" : "thirdparty/sqlpp23/include/sqlpp23/mock_db/database/connection_handle.h",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"fileSetIndex" : 0,
+			"fileSetIndexes" : 
+			[
+				0
+			],
+			"path" : "thirdparty/sqlpp23/include/sqlpp23/mock_db/database/serializer_context.h",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"fileSetIndex" : 0,
+			"fileSetIndexes" : 
+			[
+				0
+			],
+			"path" : "thirdparty/sqlpp23/include/sqlpp23/mock_db/mock_db.h",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"fileSetIndex" : 0,
+			"fileSetIndexes" : 
+			[
+				0
+			],
+			"path" : "thirdparty/sqlpp23/include/sqlpp23/mock_db/prepared_statement.h",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"fileSetIndex" : 0,
+			"fileSetIndexes" : 
+			[
+				0
+			],
+			"path" : "thirdparty/sqlpp23/include/sqlpp23/mock_db/text_result.h",
+			"sourceGroupIndex" : 0
+		}
+	],
+	"name" : "sqlpp23_mock_db",
+	"paths" : 
+	{
+		"build" : "thirdparty/sqlpp23",
+		"source" : "thirdparty/sqlpp23"
+	},
+	"sourceGroups" : 
+	[
+		{
+			"interfaceSourceIndexes" : 
+			[
+				0,
+				1,
+				2,
+				3,
+				4,
+				5,
+				6
+			],
+			"name" : "Header Files",
+			"sourceIndexes" : []
+		}
+	],
+	"sources" : [],
+	"type" : "INTERFACE_LIBRARY"
+}

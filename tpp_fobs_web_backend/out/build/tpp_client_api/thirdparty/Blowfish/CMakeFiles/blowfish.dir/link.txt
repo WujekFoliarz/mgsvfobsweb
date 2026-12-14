@@ -1,0 +1,2 @@
+/usr/bin/ar qc libblowfish.a CMakeFiles/blowfish.dir/blowfish.cpp.o
+/usr/bin/ranlib libblowfish.a

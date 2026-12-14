@@ -1,0 +1,125 @@
+{
+	"abstract" : true,
+	"backtrace" : 1,
+	"backtraceGraph" : 
+	{
+		"commands" : 
+		[
+			"add_library",
+			"target_link_libraries"
+		],
+		"files" : 
+		[
+			"thirdparty/cpp-httplib/CMakeLists.txt"
+		],
+		"nodes" : 
+		[
+			{
+				"file" : 0
+			},
+			{
+				"command" : 0,
+				"file" : 0,
+				"line" : 360,
+				"parent" : 0
+			},
+			{
+				"command" : 1,
+				"file" : 0,
+				"line" : 379,
+				"parent" : 0
+			}
+		]
+	},
+	"codemodelVersion" : 
+	{
+		"major" : 2,
+		"minor" : 12
+	},
+	"id" : "httplib::@ffe2c33d58cb11e99039",
+	"interfaceCompileDependencies" : 
+	[
+		{
+			"backtrace" : 2,
+			"id" : "Threads::Threads::@ffe2c33d58cb11e99039"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "PkgConfig::Brotli_common::@ffe2c33d58cb11e99039"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "PkgConfig::Brotli_encoder::@ffe2c33d58cb11e99039"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "PkgConfig::Brotli_decoder::@ffe2c33d58cb11e99039"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "ZLIB::ZLIB::@ffe2c33d58cb11e99039"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "zstd::libzstd::@ffe2c33d58cb11e99039"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "OpenSSL::SSL::@ffe2c33d58cb11e99039"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "OpenSSL::Crypto::@ffe2c33d58cb11e99039"
+		}
+	],
+	"interfaceIncludes" : 
+	[
+		{
+			"isSystem" : true,
+			"path" : "/home/igor/NVMe-Linux/Projects/mgsvfobsweb/tpp_fobs_web_backend/thirdparty/cpp-httplib"
+		}
+	],
+	"interfaceLinkLibraries" : 
+	[
+		{
+			"backtrace" : 2,
+			"id" : "Threads::Threads::@ffe2c33d58cb11e99039"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "PkgConfig::Brotli_common::@ffe2c33d58cb11e99039"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "PkgConfig::Brotli_encoder::@ffe2c33d58cb11e99039"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "PkgConfig::Brotli_decoder::@ffe2c33d58cb11e99039"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "ZLIB::ZLIB::@ffe2c33d58cb11e99039"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "zstd::libzstd::@ffe2c33d58cb11e99039"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "OpenSSL::SSL::@ffe2c33d58cb11e99039"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "OpenSSL::Crypto::@ffe2c33d58cb11e99039"
+		}
+	],
+	"name" : "httplib",
+	"paths" : 
+	{
+		"build" : "thirdparty/cpp-httplib",
+		"source" : "thirdparty/cpp-httplib"
+	},
+	"sources" : [],
+	"type" : "INTERFACE_LIBRARY"
+}

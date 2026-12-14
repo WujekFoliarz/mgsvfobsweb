@@ -1,0 +1,567 @@
+{
+	"artifacts" : 
+	[
+		{
+			"path" : "tppfobswebserver"
+		}
+	],
+	"backtrace" : 1,
+	"backtraceGraph" : 
+	{
+		"commands" : 
+		[
+			"add_executable",
+			"target_link_libraries",
+			"set_property",
+			"_pkg_create_imp_target",
+			"_pkg_recalculate",
+			"pkg_check_modules",
+			"find_package",
+			"set_target_properties",
+			"include",
+			"_add_build_common",
+			"add_build_component",
+			"target_include_directories"
+		],
+		"files" : 
+		[
+			"CMakeLists.txt",
+			"/usr/share/cmake/Modules/FindPkgConfig.cmake",
+			"thirdparty/cpp-httplib/cmake/FindBrotli.cmake",
+			"thirdparty/cpp-httplib/CMakeLists.txt",
+			"/usr/lib/cmake/zstd/zstdTargets.cmake",
+			"/usr/lib/cmake/zstd/zstdConfig.cmake",
+			"thirdparty/sqlpp23/cmake/sqlpp23_build_targets.cmake",
+			"thirdparty/sqlpp23/CMakeLists.txt",
+			"/home/igor/NVMe-Linux/Projects/mgsvfobsweb/tpp_client_api/thirdparty/cpr/cpr/CMakeLists.txt",
+			"/usr/share/cmake/Modules/FindCURL.cmake",
+			"/home/igor/NVMe-Linux/Projects/mgsvfobsweb/tpp_client_api/thirdparty/cpr/CMakeLists.txt",
+			"/usr/share/cmake/Modules/FindOpenSSL.cmake",
+			"/home/igor/NVMe-Linux/Projects/mgsvfobsweb/tpp_client_api/CMakeLists.txt"
+		],
+		"nodes" : 
+		[
+			{
+				"file" : 0
+			},
+			{
+				"command" : 0,
+				"file" : 0,
+				"line" : 20,
+				"parent" : 0
+			},
+			{
+				"command" : 1,
+				"file" : 0,
+				"line" : 23,
+				"parent" : 0
+			},
+			{
+				"file" : 3
+			},
+			{
+				"command" : 6,
+				"file" : 3,
+				"line" : 255,
+				"parent" : 3
+			},
+			{
+				"file" : 2,
+				"parent" : 4
+			},
+			{
+				"command" : 5,
+				"file" : 2,
+				"line" : 83,
+				"parent" : 5
+			},
+			{
+				"command" : 4,
+				"file" : 1,
+				"line" : 1310,
+				"parent" : 6
+			},
+			{
+				"command" : 3,
+				"file" : 1,
+				"line" : 821,
+				"parent" : 7
+			},
+			{
+				"command" : 2,
+				"file" : 1,
+				"line" : 802,
+				"parent" : 8
+			},
+			{
+				"command" : 5,
+				"file" : 2,
+				"line" : 83,
+				"parent" : 5
+			},
+			{
+				"command" : 4,
+				"file" : 1,
+				"line" : 1310,
+				"parent" : 10
+			},
+			{
+				"command" : 3,
+				"file" : 1,
+				"line" : 821,
+				"parent" : 11
+			},
+			{
+				"command" : 2,
+				"file" : 1,
+				"line" : 802,
+				"parent" : 12
+			},
+			{
+				"command" : 5,
+				"file" : 2,
+				"line" : 83,
+				"parent" : 5
+			},
+			{
+				"command" : 4,
+				"file" : 1,
+				"line" : 1310,
+				"parent" : 14
+			},
+			{
+				"command" : 3,
+				"file" : 1,
+				"line" : 821,
+				"parent" : 15
+			},
+			{
+				"command" : 2,
+				"file" : 1,
+				"line" : 802,
+				"parent" : 16
+			},
+			{
+				"command" : 1,
+				"file" : 3,
+				"line" : 379,
+				"parent" : 3
+			},
+			{
+				"command" : 6,
+				"file" : 3,
+				"line" : 276,
+				"parent" : 3
+			},
+			{
+				"file" : 5,
+				"parent" : 19
+			},
+			{
+				"command" : 8,
+				"file" : 5,
+				"line" : 45,
+				"parent" : 20
+			},
+			{
+				"file" : 4,
+				"parent" : 21
+			},
+			{
+				"command" : 7,
+				"file" : 4,
+				"line" : 70,
+				"parent" : 22
+			},
+			{
+				"file" : 7
+			},
+			{
+				"command" : 10,
+				"file" : 7,
+				"line" : 70,
+				"parent" : 24
+			},
+			{
+				"command" : 9,
+				"file" : 6,
+				"line" : 53,
+				"parent" : 25
+			},
+			{
+				"command" : 1,
+				"file" : 6,
+				"line" : 86,
+				"parent" : 26
+			},
+			{
+				"file" : 8
+			},
+			{
+				"command" : 1,
+				"file" : 8,
+				"line" : 36,
+				"parent" : 28
+			},
+			{
+				"file" : 10
+			},
+			{
+				"command" : 6,
+				"file" : 10,
+				"line" : 199,
+				"parent" : 30
+			},
+			{
+				"file" : 9,
+				"parent" : 31
+			},
+			{
+				"command" : 2,
+				"file" : 9,
+				"line" : 332,
+				"parent" : 32
+			},
+			{
+				"command" : 1,
+				"file" : 8,
+				"line" : 40,
+				"parent" : 28
+			},
+			{
+				"command" : 6,
+				"file" : 10,
+				"line" : 151,
+				"parent" : 30
+			},
+			{
+				"file" : 11,
+				"parent" : 35
+			},
+			{
+				"command" : 7,
+				"file" : 11,
+				"line" : 825,
+				"parent" : 36
+			},
+			{
+				"file" : 12
+			},
+			{
+				"command" : 1,
+				"file" : 12,
+				"line" : 24,
+				"parent" : 38
+			},
+			{
+				"command" : 11,
+				"file" : 0,
+				"line" : 22,
+				"parent" : 0
+			}
+		]
+	},
+	"codemodelVersion" : 
+	{
+		"major" : 2,
+		"minor" : 12
+	},
+	"compileDependencies" : 
+	[
+		{
+			"backtrace" : 2,
+			"id" : "httplib::@ffe2c33d58cb11e99039"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "sqlpp23::@a3dc8385abdcc87b3e47"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "sqlpp23_sqlite3::@a3dc8385abdcc87b3e47"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "tppclientapi::@f48eb9249ac1eec4987d"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "cpr::@4ebbcffdc987b49b4cc0"
+		}
+	],
+	"compileGroups" : 
+	[
+		{
+			"compileCommandFragments" : 
+			[
+				{
+					"fragment" : "-g -std=gnu++23"
+				},
+				{
+					"backtrace" : 2,
+					"fragment" : "-DWITH_GZFILEOP"
+				}
+			],
+			"defines" : 
+			[
+				{
+					"backtrace" : 2,
+					"define" : "CPPHTTPLIB_BROTLI_SUPPORT"
+				},
+				{
+					"backtrace" : 2,
+					"define" : "CPPHTTPLIB_OPENSSL_SUPPORT"
+				},
+				{
+					"backtrace" : 2,
+					"define" : "CPPHTTPLIB_USE_NON_BLOCKING_GETADDRINFO"
+				},
+				{
+					"backtrace" : 2,
+					"define" : "CPPHTTPLIB_ZLIB_SUPPORT"
+				},
+				{
+					"backtrace" : 2,
+					"define" : "CPPHTTPLIB_ZSTD_SUPPORT"
+				},
+				{
+					"backtrace" : 2,
+					"define" : "ZSTD_MULTITHREAD"
+				}
+			],
+			"includes" : 
+			[
+				{
+					"backtrace" : 40,
+					"path" : "/home/igor/NVMe-Linux/Projects/mgsvfobsweb/tpp_fobs_web_backend/src"
+				},
+				{
+					"backtrace" : 2,
+					"path" : "/home/igor/NVMe-Linux/Projects/mgsvfobsweb/tpp_fobs_web_backend/thirdparty/sqlpp23/include"
+				},
+				{
+					"backtrace" : 2,
+					"path" : "/home/igor/NVMe-Linux/Projects/mgsvfobsweb/tpp_client_api/src"
+				},
+				{
+					"backtrace" : 2,
+					"path" : "/home/igor/NVMe-Linux/Projects/mgsvfobsweb/tpp_client_api/thirdparty/Blowfish"
+				},
+				{
+					"backtrace" : 2,
+					"path" : "/home/igor/NVMe-Linux/Projects/mgsvfobsweb/tpp_client_api/thirdparty/cpr/include"
+				},
+				{
+					"backtrace" : 2,
+					"path" : "/home/igor/NVMe-Linux/Projects/mgsvfobsweb/tpp_fobs_web_backend/out/build/tpp_client_api/thirdparty/cpr/cpr_generated_includes"
+				},
+				{
+					"backtrace" : 2,
+					"isSystem" : true,
+					"path" : "/home/igor/NVMe-Linux/Projects/mgsvfobsweb/tpp_fobs_web_backend/thirdparty/cpp-httplib"
+				}
+			],
+			"language" : "CXX",
+			"languageStandard" : 
+			{
+				"backtraces" : 
+				[
+					2,
+					2
+				],
+				"standard" : "23"
+			},
+			"sourceIndexes" : 
+			[
+				0,
+				1
+			]
+		}
+	],
+	"dependencies" : 
+	[
+		{
+			"backtrace" : 2,
+			"id" : "tppclientapi::@f48eb9249ac1eec4987d"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "cpr::@4ebbcffdc987b49b4cc0"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "blowfish::@2110e9d24e3f52b23208"
+		}
+	],
+	"id" : "tppfobswebserver::@6890427a1f51a3e7e1df",
+	"link" : 
+	{
+		"commandFragments" : 
+		[
+			{
+				"fragment" : "-g",
+				"role" : "flags"
+			},
+			{
+				"backtrace" : 2,
+				"fragment" : "-ljson",
+				"role" : "libraries"
+			},
+			{
+				"backtrace" : 2,
+				"fragment" : "/home/igor/NVMe-Linux/Projects/mgsvfobsweb/tpp_fobs_web_backend/out/build/tpp_client_api/libtppclientapi.a",
+				"role" : "libraries"
+			},
+			{
+				"backtrace" : 2,
+				"fragment" : "/home/igor/NVMe-Linux/Projects/mgsvfobsweb/tpp_fobs_web_backend/out/build/tpp_client_api/thirdparty/cpr/cpr/libcpr.a",
+				"role" : "libraries"
+			},
+			{
+				"backtrace" : 9,
+				"fragment" : "/usr/lib/libbrotlicommon.so",
+				"role" : "libraries"
+			},
+			{
+				"backtrace" : 13,
+				"fragment" : "/usr/lib/libbrotlienc.so",
+				"role" : "libraries"
+			},
+			{
+				"backtrace" : 17,
+				"fragment" : "/usr/lib/libbrotlidec.so",
+				"role" : "libraries"
+			},
+			{
+				"backtrace" : 18,
+				"fragment" : "/usr/lib/libz.so",
+				"role" : "libraries"
+			},
+			{
+				"backtrace" : 23,
+				"fragment" : "/usr/lib/libzstd.so.1.6.0",
+				"role" : "libraries"
+			},
+			{
+				"backtrace" : 18,
+				"fragment" : "/usr/lib/libssl.so",
+				"role" : "libraries"
+			},
+			{
+				"backtrace" : 18,
+				"fragment" : "/usr/lib/libcrypto.so",
+				"role" : "libraries"
+			},
+			{
+				"backtrace" : 27,
+				"fragment" : "/usr/lib/libsqlite3.so",
+				"role" : "libraries"
+			},
+			{
+				"backtrace" : 2,
+				"fragment" : "-ljson",
+				"role" : "libraries"
+			},
+			{
+				"backtrace" : 29,
+				"fragment" : "/usr/lib/libcurl.so",
+				"role" : "libraries"
+			},
+			{
+				"backtrace" : 33,
+				"fragment" : "/usr/lib/libcurl.so",
+				"role" : "libraries"
+			},
+			{
+				"backtrace" : 34,
+				"fragment" : "/usr/lib/libssl.so",
+				"role" : "libraries"
+			},
+			{
+				"backtrace" : 37,
+				"fragment" : "/usr/lib/libcrypto.so",
+				"role" : "libraries"
+			},
+			{
+				"backtrace" : 39,
+				"fragment" : "/home/igor/NVMe-Linux/Projects/mgsvfobsweb/tpp_fobs_web_backend/out/build/tpp_client_api/thirdparty/Blowfish/libblowfish.a",
+				"role" : "libraries"
+			},
+			{
+				"backtrace" : 39,
+				"fragment" : "/usr/lib/libz.so",
+				"role" : "libraries"
+			}
+		],
+		"language" : "CXX"
+	},
+	"linkLibraries" : 
+	[
+		{
+			"backtrace" : 2,
+			"id" : "httplib::@ffe2c33d58cb11e99039"
+		},
+		{
+			"backtrace" : 2,
+			"fragment" : "json"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "sqlpp23::@a3dc8385abdcc87b3e47"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "sqlpp23_sqlite3::@a3dc8385abdcc87b3e47"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "tppclientapi::@f48eb9249ac1eec4987d"
+		},
+		{
+			"backtrace" : 2,
+			"id" : "cpr::@4ebbcffdc987b49b4cc0"
+		}
+	],
+	"name" : "tppfobswebserver",
+	"nameOnDisk" : "tppfobswebserver",
+	"paths" : 
+	{
+		"build" : ".",
+		"source" : "."
+	},
+	"sourceGroups" : 
+	[
+		{
+			"name" : "Source Files",
+			"sourceIndexes" : 
+			[
+				0,
+				1
+			]
+		}
+	],
+	"sources" : 
+	[
+		{
+			"backtrace" : 1,
+			"backtraces" : 
+			[
+				1
+			],
+			"compileGroupIndex" : 0,
+			"path" : "src/main.cpp",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 1,
+			"backtraces" : 
+			[
+				1
+			],
+			"compileGroupIndex" : 0,
+			"path" : "src/server.cpp",
+			"sourceGroupIndex" : 0
+		}
+	],
+	"type" : "EXECUTABLE"
+}

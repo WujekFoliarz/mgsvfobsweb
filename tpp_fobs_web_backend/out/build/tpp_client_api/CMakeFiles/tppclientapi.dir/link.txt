@@ -1,0 +1,2 @@
+/usr/bin/ar qc libtppclientapi.a CMakeFiles/tppclientapi.dir/src/tpp_client.cpp.o
+/usr/bin/ranlib libtppclientapi.a

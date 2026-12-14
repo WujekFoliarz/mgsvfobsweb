@@ -1,0 +1,1152 @@
+#include "server.hpp"
+
+#include <algorithm>
+#include <charconv>
+#include <chrono>
+#include <cpr/cpr.h>
+#include <deque>
+#include <httplib.h>
+#include <sqlpp23/sqlpp23.h>
+#include <nlohmann/json.hpp>
+#include <sqlpp23/sqlite3/sqlite3.h>
+#include <tpp_client.hpp>
+#include <atomic>
+#include <cstdlib>
+#include <mutex>
+#include <sstream>
+#include <stdexcept>
+#include <thread>
+#include <unordered_map>
+#include <utility>
+#include <vector>
+
+#include "sql/ids.hpp"
+#include "sql/last_update.hpp"
+#include "sql/motherbases.hpp"
+#include "sql/names.hpp"
+#include "sql/rankings.hpp"
+
+namespace
+{
+    const char *UpdatePlayerInfoResultName(TPPWebAPI::UpdatePlayerInfoResult result)
+    {
+        switch (result)
+        {
+        case TPPWebAPI::UpdatePlayerInfoResult::UNKNOWN:
+            return "UNKNOWN";
+        case TPPWebAPI::UpdatePlayerInfoResult::SUCCESS:
+            return "SUCCESS";
+        case TPPWebAPI::UpdatePlayerInfoResult::ADD_FOLLOW_NO_DATA:
+            return "ADD_FOLLOW_NO_DATA";
+        case TPPWebAPI::UpdatePlayerInfoResult::ADD_FOLLOW_NO_FOB:
+            return "ADD_FOLLOW_NO_FOB";
+        case TPPWebAPI::UpdatePlayerInfoResult::ADD_FOLLOW_LIMIT:
+            return "ADD_FOLLOW_LIMIT";
+        case TPPWebAPI::UpdatePlayerInfoResult::ADD_FOLLOW_FAIL_UNSPECIFIED:
+            return "ADD_FOLLOW_FAIL_UNSPECIFIED";
+        case TPPWebAPI::UpdatePlayerInfoResult::FOB_LIST_NO_DATA:
+            return "FOB_LIST_NO_DATA";
+        case TPPWebAPI::UpdatePlayerInfoResult::FOB_LIST_PLAYER_NOT_FOUND:
+            return "FOB_LIST_PLAYER_NOT_FOUND";
+        case TPPWebAPI::UpdatePlayerInfoResult::FOB_LIST_FAIL_UNSPECIFIED:
+            return "FOB_LIST_FAIL_UNSPECIFIED";
+        case TPPWebAPI::UpdatePlayerInfoResult::DELETE_FOLLOW_NO_DATA:
+            return "DELETE_FOLLOW_NO_DATA";
+        case TPPWebAPI::UpdatePlayerInfoResult::DELETE_FOLLOW_FAIL_UNSPECIFIED:
+            return "DELETE_FOLLOW_FAIL_UNSPECIFIED";
+        }
+        return "UNKNOWN";
+    }
+}
+
+class TPPWebAPI::Server::Impl
+{
+public:
+    TPPWebAPI::Server *server_ = nullptr;
+    httplib::Server httpSvr_;
+    sqlpp::sqlite3::connection db_;
+    std::shared_ptr<sqlpp::sqlite3::connection_config> dbConfig_;
+    TPPAPI::Client tppClient_;
+    std::string steamApiKey_;
+    std::jthread backgroundThread_;
+    std::mutex dbMutex_;
+    std::mutex tppClientMutex_;
+    std::mutex fobStatusMutex_;
+    std::mutex rateLimitMutex_;
+
+    static constexpr size_t rateLimitMaxRequests_ = 60;
+    static constexpr auto rateLimitWindow_ = std::chrono::minutes{1};
+
+    struct RateLimitState
+    {
+        std::deque<std::chrono::steady_clock::time_point> requests;
+        std::chrono::steady_clock::time_point lastAcceptedRequest;
+    };
+
+    std::unordered_map<std::string, RateLimitState> rateLimitStates_;
+    std::chrono::steady_clock::time_point nextRateLimitCleanup_{};
+
+    bool IsRateLimited(const std::string &clientIp, std::chrono::seconds &retryAfter)
+    {
+        const auto now = std::chrono::steady_clock::now();
+        std::lock_guard lock(rateLimitMutex_);
+
+        if (now >= nextRateLimitCleanup_)
+        {
+            for (auto entry = rateLimitStates_.begin(); entry != rateLimitStates_.end();)
+            {
+                if (now - entry->second.lastAcceptedRequest >= rateLimitWindow_)
+                {
+                    entry = rateLimitStates_.erase(entry);
+                }
+                else
+                {
+                    ++entry;
+                }
+            }
+            nextRateLimitCleanup_ = now + rateLimitWindow_;
+        }
+
+        auto &state = rateLimitStates_[clientIp];
+        while (!state.requests.empty() && now - state.requests.front() >= rateLimitWindow_)
+        {
+            state.requests.pop_front();
+        }
+
+        if (state.requests.size() >= rateLimitMaxRequests_)
+        {
+            retryAfter = std::chrono::ceil<std::chrono::seconds>(
+                rateLimitWindow_ - (now - state.requests.front()));
+            return true;
+        }
+
+        state.requests.push_back(now);
+        state.lastAcceptedRequest = now;
+        return false;
+    }
+
+    void ResolveSteamNames(std::vector<Player> &players, bool forceRefresh = false)
+    {
+        const auto namesTable = Tables::Names{};
+        std::vector<size_t> unresolvedPlayers;
+        for (auto &player : players)
+        {
+            player.SteamName = "[unknown]";
+        }
+
+        if (players.empty())
+        {
+            return;
+        }
+
+        {
+            std::lock_guard dbLock(dbMutex_);
+            for (size_t index = 0; index < players.size(); ++index)
+            {
+                for (const auto &row : db_(
+                         sqlpp::select(namesTable.playername)
+                             .from(namesTable)
+                             .where(namesTable.playerid == players[index].KonamiId)))
+                {
+                    if (!row.playername.empty() && row.playername != "[unknown]")
+                    {
+                        players[index].SteamName = std::string(row.playername);
+                    }
+                    break;
+                }
+
+                if (forceRefresh || players[index].SteamName == "[unknown]")
+                {
+                    unresolvedPlayers.push_back(index);
+                }
+            }
+        }
+
+        if (unresolvedPlayers.empty())
+        {
+            return;
+        }
+        if (steamApiKey_.empty())
+        {
+            std::println("Steam name lookup skipped: STEAM_WEB_API_KEY is not set");
+            return;
+        }
+
+        constexpr size_t maxSteamIdsPerRequest = 100;
+        constexpr auto steamApiUrl = "https://api.steampowered.com/ISteamUser/GetPlayerSummaries/v2/";
+
+        for (size_t start = 0; start < unresolvedPlayers.size(); start += maxSteamIdsPerRequest)
+        {
+            const auto end = std::min(start + maxSteamIdsPerRequest, unresolvedPlayers.size());
+            std::string steamIds;
+            for (size_t index = start; index < end; ++index)
+            {
+                if (!steamIds.empty())
+                {
+                    steamIds += ',';
+                }
+                steamIds += std::to_string(players[unresolvedPlayers[index]].SteamId);
+            }
+
+            const auto response = cpr::Get(
+                cpr::Url{steamApiUrl},
+                cpr::Parameters{{"key", steamApiKey_}, {"steamids", steamIds}},
+                cpr::Timeout{std::chrono::seconds(10)});
+
+            if (response.error)
+            {
+                std::println("Steam name lookup failed: {}", response.error.message);
+                continue;
+            }
+            if (response.status_code != 200)
+            {
+                std::println("Steam name lookup returned HTTP {}", response.status_code);
+                continue;
+            }
+
+            const auto payload = nlohmann::json::parse(response.text, nullptr, false);
+
+            if (payload.is_discarded() ||
+                !payload.contains("response") ||
+                !payload["response"].is_object() ||
+                !payload["response"].contains("players") ||
+                !payload["response"]["players"].is_array())
+            {
+                std::println("Steam name lookup returned an invalid player response");
+                continue;
+            }
+
+            std::unordered_map<uint64_t, std::string> names;
+            for (const auto &steamPlayer : payload["response"]["players"])
+            {
+                if (!steamPlayer.is_object() ||
+                    !steamPlayer.contains("steamid") ||
+                    !steamPlayer["steamid"].is_string() ||
+                    !steamPlayer.contains("personaname") ||
+                    !steamPlayer["personaname"].is_string())
+                {
+                    continue;
+                }
+
+                const auto steamIdText = steamPlayer["steamid"].get<std::string>();
+                uint64_t steamId = 0;
+                const auto [parsedEnd, parseError] =
+                    std::from_chars(steamIdText.data(), steamIdText.data() + steamIdText.size(), steamId);
+                if (parseError != std::errc{} || parsedEnd != steamIdText.data() + steamIdText.size())
+                {
+                    continue;
+                }
+
+                names.emplace(steamId, steamPlayer["personaname"].get<std::string>());
+            }
+
+            for (size_t index = start; index < end; ++index)
+            {
+                auto &player = players[unresolvedPlayers[index]];
+                if (const auto name = names.find(player.SteamId); name != names.end())
+                {
+                    player.SteamName = name->second;
+                    CacheSteamName(player.KonamiId, name->second);
+                }
+            }
+        }
+    }
+
+    void CacheSteamName(uint64_t konamiId, const std::string &name)
+    {
+        const auto namesTable = Tables::Names{};
+        std::lock_guard dbLock(dbMutex_);
+        db_(
+            sqlpp::sqlite3::insert_into(namesTable)
+                .set(namesTable.playerid = static_cast<int64_t>(konamiId),
+                     namesTable.playername = name)
+                .on_conflict(namesTable.playerid)
+                .do_update(namesTable.playername = name));
+    }
+
+    void HandleNukes(httplib::Response &res)
+    {
+        std::optional<TPPAPI::Tpp::CmdGetAbolitionCountResponse> abolitionInfo;
+        {
+            std::lock_guard lock(tppClientMutex_);
+            abolitionInfo = tppClient_.CmdGetAbolitionCount();
+        }
+
+        if (abolitionInfo.has_value())
+        {
+            res.status = httplib::StatusCode::OK_200;
+            res.set_content(nlohmann::json(abolitionInfo.value().info).dump(2), "text/json");
+            return;
+        }
+
+        res.status = httplib::StatusCode::NoContent_204;
+        res.set_content("", "text/plain");
+    }
+
+    void HandleGetKonamiIdFromSteamId(const httplib::Request &req, httplib::Response &res)
+    {
+        if (!req.has_param("id"))
+        {
+            res.status = httplib::StatusCode::BadRequest_400;
+            res.set_content("Missing required query parameter: id", "text/plain");
+            return;
+        }
+
+        const auto idValue = req.get_param_value("id");
+        uint64_t steamId = std::stoull(idValue);
+
+        auto result = server_->GetKonamiIdFromSteamId(steamId);
+
+        if (result == 0)
+        {
+            res.status = httplib::StatusCode::NotFound_404;
+            res.set_content("", "text/plain");
+            return;
+        }
+
+        res.status = httplib::StatusCode::OK_200;
+        res.set_content(std::to_string(result), "text/plain");
+    }
+
+    void HandleGetSteamIdFromKonamiId(const httplib::Request &req, httplib::Response &res)
+    {
+        if (!req.has_param("id"))
+        {
+            res.status = httplib::StatusCode::BadRequest_400;
+            res.set_content("Missing required query parameter: id", "text/plain");
+            return;
+        }
+
+        const auto idValue = req.get_param_value("id");
+        uint64_t steamId = std::stoull(idValue);
+
+        auto result = server_->GetSteamIdFromKonamiId(steamId);
+
+        if (result == 0)
+        {
+            res.status = httplib::StatusCode::NotFound_404;
+            res.set_content("", "text/plain");
+            return;
+        }
+
+        res.status = httplib::StatusCode::OK_200;
+        res.set_content(std::to_string(result), "text/plain");
+    }
+
+    void HandleGetFobStatusFromSteamId(const httplib::Request &req, httplib::Response &res)
+    {
+        if (!req.has_param("id"))
+        {
+            res.status = httplib::StatusCode::BadRequest_400;
+            res.set_content("Missing required query parameter: id", "text/plain");
+            return;
+        }
+
+        const auto idValue = req.get_param_value("id");
+        uint64_t steamId = std::stoull(idValue);
+
+        auto result = server_->GetFobStatusFromSteamId(steamId);
+
+        res.status = httplib::StatusCode::OK_200;
+        res.set_content(FobStatusToString(result), "text/plain");
+    }
+
+    void HandleGetRandomPickup(const httplib::Request &req, httplib::Response &res)
+    {
+        if (!req.has_param("playerCount") || !req.has_param("minSneakGrade") || !req.has_param("maxSneakGrade"))
+        {
+            res.status = httplib::StatusCode::BadRequest_400;
+            res.set_content("Required query parameters: playerCount, minSneakGrade, maxSneakGrade", "text/plain");
+            return;
+        }
+
+        const auto parseUint32Param = [&req](const char *name, uint32_t &value)
+        {
+            const auto param = req.get_param_value(name);
+            const auto [end, error] = std::from_chars(param.data(), param.data() + param.size(), value);
+            return error == std::errc{} && end == param.data() + param.size();
+        };
+
+        uint32_t playerCount = 0;
+        uint32_t minSneakGrade = 0;
+        uint32_t maxSneakGrade = 0;
+        if (!parseUint32Param("playerCount", playerCount) ||
+            !parseUint32Param("minSneakGrade", minSneakGrade) ||
+            !parseUint32Param("maxSneakGrade", maxSneakGrade))
+        {
+            res.status = httplib::StatusCode::BadRequest_400;
+            res.set_content("Query parameters must be unsigned 32-bit integers", "text/plain");
+            return;
+        }
+
+        if (playerCount > 20)
+        {
+            res.status = httplib::StatusCode::BadRequest_400;
+            res.set_content("playerCount must not exceed 20", "text/plain");
+            return;
+        }
+
+        if (minSneakGrade > maxSneakGrade)
+        {
+            res.status = httplib::StatusCode::BadRequest_400;
+            res.set_content("minSneakGrade must not exceed maxSneakGrade", "text/plain");
+            return;
+        }
+
+        try
+        {
+            const auto result = server_->GetRandomPickup(playerCount, minSneakGrade, maxSneakGrade);
+            res.status = httplib::StatusCode::OK_200;
+            res.set_content(nlohmann::json(result).dump(2), "application/json");
+        }
+        catch (const sqlpp::sqlite3::exception &error)
+        {
+            res.status = httplib::StatusCode::InternalServerError_500;
+            res.set_content(error.what(), "text/plain");
+        }
+        catch (const std::runtime_error &error)
+        {
+            res.status = httplib::StatusCode::InternalServerError_500;
+            res.set_content(error.what(), "text/plain");
+        }
+    }
+
+    void HandleOpenWormhole(const httplib::Request &req, httplib::Response &res)
+    {
+        if (!req.has_param("ownerSteamId") || !req.has_param("targetKonamiId"))
+        {
+            res.status = httplib::StatusCode::BadRequest_400;
+            res.set_content("Required query parameters: ownerSteamId, targetKonamiId", "text/plain");
+            return;
+        }
+
+        const auto parseUint64Param = [&req](const char *name, uint64_t &value)
+        {
+            const auto param = req.get_param_value(name);
+            const auto [end, error] = std::from_chars(param.data(), param.data() + param.size(), value);
+            return error == std::errc{} && end == param.data() + param.size();
+        };
+
+        uint64_t ownerSteamId = 0;
+        uint64_t targetKonamiId = 0;
+        if (!parseUint64Param("ownerSteamId", ownerSteamId) ||
+            !parseUint64Param("targetKonamiId", targetKonamiId))
+        {
+            res.status = httplib::StatusCode::BadRequest_400;
+            res.set_content("Query parameters must be unsigned 64-bit integers", "text/plain");
+            return;
+        }
+
+        try
+        {
+            if (!server_->OpenWormhole(ownerSteamId, targetKonamiId))
+            {
+                res.status = httplib::StatusCode::BadGateway_502;
+                res.set_content("Failed to open wormhole", "text/plain");
+                return;
+            }
+
+            res.status = httplib::StatusCode::OK_200;
+            res.set_content("Wormhole opened", "text/plain");
+        }
+        catch (const sqlpp::sqlite3::exception &error)
+        {
+            res.status = httplib::StatusCode::InternalServerError_500;
+            res.set_content(error.what(), "text/plain");
+        }
+        catch (const std::runtime_error &error)
+        {
+            res.status = httplib::StatusCode::InternalServerError_500;
+            res.set_content(error.what(), "text/plain");
+        }
+    }
+};
+
+TPPWebAPI::Server::Server() : pImpl_(std::make_unique<Impl>())
+{
+    this->pImpl_->server_ = this;
+    this->pImpl_->dbConfig_ = std::make_shared<sqlpp::sqlite3::connection_config>();
+    this->pImpl_->dbConfig_->path_to_database = "tppwebapi.db";
+    this->pImpl_->dbConfig_->flags = SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE;
+    this->pImpl_->db_.connect_using(this->pImpl_->dbConfig_);
+    this->pImpl_->db_(
+        R"(CREATE TABLE IF NOT EXISTS ids (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        steamid BIGINT NOT NULL UNIQUE,
+        konamid BIGINT NOT NULL UNIQUE
+    ))");
+    this->pImpl_->db_(R"(CREATE TABLE IF NOT EXISTS motherbases (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        motherbaseid INTEGER UNSIGNED UNIQUE,
+        fobindex INTEGER UNSIGNED,
+        ownerplayerid INTEGER UNSIGNED,
+        areaid INTEGER UNSIGNED,
+        constructparam INTEGER UNSIGNED,
+        platformcount INTEGER UNSIGNED,
+        securityrank INTEGER UNSIGNED
+    ))");
+    this->pImpl_->db_(R"(CREATE TABLE IF NOT EXISTS rankings (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        playerid INTEGER UNSIGNED UNIQUE,
+        win INTEGER UNSIGNED,
+        lose INTEGER UNSIGNED,
+        sneakgrade INTEGER UNSIGNED,
+        sneakrank INTEGER UNSIGNED,
+        score INTEGER UNSIGNED
+    ))");
+    this->pImpl_->db_(R"(CREATE TABLE IF NOT EXISTS last_update (
+        playerid INTEGER PRIMARY KEY,
+        updatedat TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        lastseen TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    ))");
+    this->pImpl_->db_(R"(
+        CREATE TABLE IF NOT EXISTS names (
+        playerid INTEGER PRIMARY KEY,
+        playername TEXT NOT NULL DEFAULT '[unknown]'
+    ))");
+}
+
+TPPWebAPI::Server::~Server()
+{
+    this->pImpl_->backgroundThread_.request_stop();
+    this->pImpl_->backgroundThread_.join();
+}
+
+void TPPWebAPI::Server::Start(const std::string &ip, uint32_t port, const std::string &tppSessionKey, const std::string &tppCryptoKey)
+{
+    if (const char *steamApiKey = std::getenv("STEAM_WEB_API_KEY"))
+    {
+        this->pImpl_->steamApiKey_ = steamApiKey;
+    }
+
+    if (auto loginResult = this->pImpl_->tppClient_.Login({
+            .SessionKey = tppSessionKey,
+            .CryptoKey = tppCryptoKey,
+        });
+        loginResult != TPPAPI::LoginResult::SUCCESS)
+    {
+        throw std::invalid_argument("Login to TPP failed");
+    }
+
+    this->pImpl_->backgroundThread_ = std::jthread([this](std::stop_token st)
+                                                   { this->DataCollector(st); });
+
+    this->pImpl_->httpSvr_.set_pre_routing_handler(
+        [this](const httplib::Request &req, httplib::Response &res)
+        {
+            std::chrono::seconds retryAfter;
+            if (!this->pImpl_->IsRateLimited(req.remote_addr, retryAfter))
+            {
+                return httplib::Server::HandlerResponse::Unhandled;
+            }
+
+            res.status = httplib::StatusCode::TooManyRequests_429;
+            res.set_header("Retry-After", std::to_string(retryAfter.count()));
+            res.set_content("Rate limit exceeded: maximum 60 requests per minute per IP", "text/plain");
+            return httplib::Server::HandlerResponse::Handled;
+        });
+
+    this->pImpl_->httpSvr_.Get("/", [](const httplib::Request &, httplib::Response &res)
+                               { res.set_content("", "text/plain"); });
+
+    this->pImpl_->httpSvr_.Get("/nukes", [this](const httplib::Request &, httplib::Response &res)
+                               { this->pImpl_->HandleNukes(res); });
+
+    this->pImpl_->httpSvr_.Get("/get-konami-id-from-steam-id", [this](const httplib::Request &req, httplib::Response &res)
+                               { this->pImpl_->HandleGetKonamiIdFromSteamId(req, res); });
+
+    this->pImpl_->httpSvr_.Get("/get-steam-id-from-konami-id", [this](const httplib::Request &req, httplib::Response &res)
+                               { this->pImpl_->HandleGetSteamIdFromKonamiId(req, res); });
+
+    this->pImpl_->httpSvr_.Get("/get-fob-status-from-steam-id", [this](const httplib::Request &req, httplib::Response &res)
+                               { this->pImpl_->HandleGetFobStatusFromSteamId(req, res); });
+
+    this->pImpl_->httpSvr_.Get("/random-pickup", [this](const httplib::Request &req, httplib::Response &res)
+                               { this->pImpl_->HandleGetRandomPickup(req, res); });
+
+    this->pImpl_->httpSvr_.Get("/open-wormhole", [this](const httplib::Request &req, httplib::Response &res)
+                               { this->pImpl_->HandleOpenWormhole(req, res); });
+
+    this->pImpl_->httpSvr_.listen(ip, port);
+}
+
+void TPPWebAPI::Server::DataCollector(std::stop_token st)
+{
+    uint32_t currentRankingIndex = 0;
+    auto nextStalePlayerCleanup = std::chrono::steady_clock::now() + std::chrono::hours(24);
+
+    TPPAPI::Tpp::CmdGetRankingRequest rankingRequest = {
+        .event_id = 3, // Cored (no intruder)
+        .get_type = "BEST",
+        .index = currentRankingIndex,
+        .is_new = 0,
+        .num = 12,
+        .type = "SNEAK_EVENT"};
+
+    while (!st.stop_requested())
+    {
+        if (std::chrono::steady_clock::now() >= nextStalePlayerCleanup)
+        {
+            DeletePlayersNotSeenRecentlyFromDb();
+            nextStalePlayerCleanup = std::chrono::steady_clock::now() + std::chrono::hours(24);
+        }
+
+        rankingRequest.index = currentRankingIndex;
+        std::optional<TPPAPI::Tpp::CmdGetRankingResponse> result;
+        {
+            std::lock_guard lock(this->pImpl_->tppClientMutex_);
+            result = this->pImpl_->tppClient_.CmdGetRanking(rankingRequest);
+        }
+        currentRankingIndex++;
+
+        if (result.has_value())
+        {
+            for (auto &player : result.value().ranking_list)
+            {
+                AddIdToDb(player.player_info.xuid, player.player_info.player_id);
+                UpdateLastSeenToDb(player.player_info.player_id);
+            }
+        }
+        else
+        {
+            currentRankingIndex = 0;
+        }
+
+        std::this_thread::sleep_for(std::chrono::seconds(90));
+    }
+}
+
+uint64_t TPPWebAPI::Server::GetKonamiIdFromSteamId(uint64_t steamId)
+{
+    const auto ids = Tables::Ids{};
+
+    {
+        std::lock_guard lock(this->pImpl_->dbMutex_);
+        for (const auto &row : this->pImpl_->db_(sqlpp::select(ids.konamid).from(ids).where(ids.steamid == steamId)))
+        {
+            return row.konamid;
+        }
+    }
+
+    const auto updateResult = UpdatePlayerInfo(steamId, IdType::STEAM);
+    if (updateResult != UpdatePlayerInfoResult::SUCCESS)
+    {
+        std::println("Could not resolve Steam ID {} to a Konami ID; UpdatePlayerInfo result: {}",
+                     steamId,
+                     UpdatePlayerInfoResultName(updateResult));
+    }
+
+    {
+        std::lock_guard lock(this->pImpl_->dbMutex_);
+        for (const auto &row : this->pImpl_->db_(sqlpp::select(ids.konamid).from(ids).where(ids.steamid == steamId)))
+        {
+            return row.konamid;
+        }
+    }
+
+    return 0;
+}
+
+uint64_t TPPWebAPI::Server::GetSteamIdFromKonamiId(uint64_t konamiId)
+{
+    const auto ids = Tables::Ids{};
+
+    {
+        std::lock_guard lock(this->pImpl_->dbMutex_);
+        for (const auto &row : this->pImpl_->db_(sqlpp::select(ids.steamid).from(ids).where(ids.konamid == konamiId)))
+        {
+            return row.steamid;
+        }
+    }
+
+    std::println("{}", (int)UpdatePlayerInfo(konamiId, IdType::KONAMI));
+
+    {
+        std::lock_guard lock(this->pImpl_->dbMutex_);
+        for (const auto &row : this->pImpl_->db_(sqlpp::select(ids.steamid).from(ids).where(ids.konamid == konamiId)))
+        {
+            return row.steamid;
+        }
+    }
+
+    return 0;
+}
+
+TPPWebAPI::UpdatePlayerInfoResult TPPWebAPI::Server::UpdatePlayerInfo(uint64_t id, IdType idType)
+{
+    std::unique_lock tppClientLock(this->pImpl_->tppClientMutex_);
+
+    // Stage 1 - Add user to followers
+    auto addFollowResult = this->pImpl_->tppClient_.CmdAddFollow({.player_id = idType == IdType::KONAMI ? id : 0,
+                                                                  .steam_id = idType == IdType::STEAM ? id : 0});
+
+    if (!addFollowResult.has_value())
+    {
+        return UpdatePlayerInfoResult::ADD_FOLLOW_NO_DATA;
+    }
+
+    switch (addFollowResult.value().result)
+    {
+    case TPPAPI::Tpp::Result::ERR_MOTHER_BASE_NOTFOUND:
+        return UpdatePlayerInfoResult::ADD_FOLLOW_NO_FOB;
+    case TPPAPI::Tpp::Result::ERR_OVER_CAPACITY:
+        return UpdatePlayerInfoResult::ADD_FOLLOW_LIMIT;
+    case TPPAPI::Tpp::Result::ERR_ALREADY_BELONG:
+    case TPPAPI::Tpp::Result::NOERR:
+        break;
+    default:
+        return UpdatePlayerInfoResult::ADD_FOLLOW_FAIL_UNSPECIFIED;
+    }
+
+    // Stage 2 - Get info from CMD_GET_FOB_TARGET_LIST type FOLLOW
+    auto getFobTargetListResult = this->pImpl_->tppClient_.CmdGetFobTargetList({.num = 30, .type = TPPAPI::Tpp::TargetListType::FOLLOW});
+
+    if (!getFobTargetListResult.has_value())
+    {
+        return UpdatePlayerInfoResult::FOB_LIST_NO_DATA;
+    }
+
+    if (getFobTargetListResult.value().result != TPPAPI::Tpp::Result::NOERR && getFobTargetListResult.value().result != TPPAPI::Tpp::Result::ERR_ALREADY_BELONG)
+    {
+        return UpdatePlayerInfoResult::FOB_LIST_FAIL_UNSPECIFIED;
+    }
+
+    const auto &targetList = getFobTargetListResult.value().target_list;
+    auto it = std::find_if(targetList.begin(), targetList.end(),
+                           [id, idType](const TPPAPI::Tpp::FobTarget &target)
+                           {
+                               switch (idType)
+                               {
+                               case IdType::STEAM:
+                                   return target.owner_info.xuid == id;
+                               case IdType::KONAMI:
+                                   return target.owner_info.player_id == id;
+                               case IdType::UNKNOWN:
+                                   return false;
+                               }
+                               return false;
+                           });
+
+    if (it == targetList.end())
+    {
+        return UpdatePlayerInfoResult::FOB_LIST_PLAYER_NOT_FOUND;
+    }
+
+    AddIdToDb(it->owner_info.xuid, it->owner_info.player_id);
+    AddRankingToDb(it->owner_info.player_id,
+                   it->owner_detail_record.espionage.win,
+                   it->owner_detail_record.espionage.lose,
+                   it->owner_detail_record.sneak_rank.grade,
+                   it->owner_detail_record.sneak_rank.rank,
+                   it->owner_detail_record.espionage.score);
+
+    for (auto &motherBaseParam : it->mother_base_param)
+    {
+        AddMotherBaseToDb(it->owner_info.player_id,
+                          motherBaseParam.mother_base_id,
+                          motherBaseParam.fob_index,
+                          motherBaseParam.area_id,
+                          motherBaseParam.construct_param,
+                          motherBaseParam.platform_count,
+                          motherBaseParam.security_rank);
+    }
+    UpdateLastUpdateToDb(it->owner_info.player_id);
+
+    // Stage 3 - Delete follow
+    auto deleteFollowResult = this->pImpl_->tppClient_.CmdDeleteFollow({.player_id = it->owner_info.player_id});
+
+    if (!deleteFollowResult.has_value())
+    {
+        return UpdatePlayerInfoResult::DELETE_FOLLOW_NO_DATA;
+    }
+
+    if (deleteFollowResult.value().result != TPPAPI::Tpp::Result::NOERR)
+    {
+        return UpdatePlayerInfoResult::DELETE_FOLLOW_FAIL_UNSPECIFIED;
+    }
+
+    tppClientLock.unlock();
+    std::vector<Player> updatedPlayer{Player{
+        .SteamId = it->owner_info.xuid,
+        .KonamiId = it->owner_info.player_id,
+    }};
+    this->pImpl_->ResolveSteamNames(updatedPlayer, true);
+
+    return UpdatePlayerInfoResult::SUCCESS;
+}
+
+TPPWebAPI::FobStatus TPPWebAPI::Server::GetFobStatusFromSteamId(uint64_t steamId)
+{
+    std::lock_guard lock(this->pImpl_->fobStatusMutex_);
+
+    auto konamiId = GetKonamiIdFromSteamId(steamId);
+    if (konamiId == 0)
+        return FobStatus::ERROR;
+
+    uint32_t motherBaseId = 0;
+    const auto mbs = Tables::Motherbases{};
+    {
+        std::lock_guard dbLock(this->pImpl_->dbMutex_);
+        for (const auto &row : this->pImpl_->db_(sqlpp::select(mbs.motherbaseid).from(mbs).where(mbs.ownerplayerid == konamiId)))
+        {
+            if (row.motherbaseid.has_value())
+            {
+                motherBaseId = static_cast<uint32_t>(row.motherbaseid.value());
+                break;
+            }
+        }
+    }
+
+    if (motherBaseId == 0)
+        return FobStatus::ERROR;
+
+    std::optional<TPPAPI::Tpp::CmdGetFobTargetDetailResponse> fobTargetDetailResult;
+    {
+        std::lock_guard tppClientLock(this->pImpl_->tppClientMutex_);
+        fobTargetDetailResult = this->pImpl_->tppClient_.CmdGetFobTargetDetail({.high_rank = 0, .is_sneak = 1, .mode = "ACTUAL", .mother_base_id = motherBaseId});
+        this->pImpl_->tppClient_.CmdAbortMotherBase();
+    }
+
+    if (!fobTargetDetailResult.has_value())
+    {
+        return FobStatus::ERROR;
+    }
+
+    switch (fobTargetDetailResult.value().result)
+    {
+    case TPPAPI::Tpp::Result::NOERR:
+        return FobStatus::OK;
+    case TPPAPI::Tpp::Result::ERR_ALREADY_SNEAK:
+        return FobStatus::ALREADY_SNEAK;
+    case TPPAPI::Tpp::Result::ERR_SNEAK_RESTRICTION:
+        return FobStatus::BLOCKADE;
+    }
+
+    return FobStatus::UNKNOWN;
+}
+
+TPPWebAPI::RandomPickupResponse TPPWebAPI::Server::GetRandomPickup(uint32_t playerCount, uint32_t minSneakGrade, uint32_t maxSneakGrade)
+{
+    RandomPickupResponse response;
+    if (minSneakGrade > maxSneakGrade)
+    {
+        response.Result = ResponseResult::ERROR;
+        return response;
+    }
+    if (playerCount == 0)
+    {
+        response.Result = ResponseResult::OK;
+        return response;
+    }
+
+    const auto ids = Tables::Ids{};
+    const auto rankings = Tables::Rankings{};
+    const auto mbs = Tables::Motherbases{};
+
+    const auto makePlayer = [](const auto &row)
+    {
+        Player player;
+        player.KonamiId = row.playerid.value();
+        player.SteamId = row.steamid;
+        player.Win = static_cast<uint32_t>(row.win.value_or(0));
+        player.Lose = static_cast<uint32_t>(row.lose.value_or(0));
+        player.SneakGrade = static_cast<uint32_t>(row.sneakgrade.value_or(0));
+        player.SneakRank = static_cast<uint32_t>(row.sneakrank.value_or(0));
+        player.EspionagePoints = static_cast<uint32_t>(row.score.value_or(0));
+        return player;
+    };
+
+    const auto appendPlayer = [&](Player player)
+    {
+        uint32_t motherBaseIndex = 0;
+        {
+            std::lock_guard dbLock(this->pImpl_->dbMutex_);
+            for (const auto &motherBaseRow : this->pImpl_->db_(
+                     sqlpp::select(mbs.motherbaseid,
+                                   mbs.fobindex,
+                                   mbs.areaid,
+                                   mbs.constructparam,
+                                   mbs.platformcount,
+                                   mbs.securityrank)
+                         .from(mbs)
+                         .where(mbs.ownerplayerid == player.KonamiId)
+                         .order_by(mbs.fobindex.asc())))
+            {
+                if (motherBaseIndex >= 4)
+                {
+                    break;
+                }
+
+                auto &motherBase = player.MotherBases[motherBaseIndex++];
+                motherBase.AreaId = static_cast<uint32_t>(motherBaseRow.areaid.value_or(0));
+                motherBase.ConstructParam = static_cast<uint32_t>(motherBaseRow.constructparam.value_or(0));
+                motherBase.FobIndex = static_cast<uint32_t>(motherBaseRow.fobindex.value_or(0));
+                motherBase.MotherBaseId = static_cast<uint32_t>(motherBaseRow.motherbaseid.value_or(0));
+                motherBase.PlatformCount = static_cast<uint32_t>(motherBaseRow.platformcount.value_or(0));
+                motherBase.SecurityRank = static_cast<uint32_t>(motherBaseRow.securityrank.value_or(0));
+
+                if (player.FobStatus == FobStatus::UNKNOWN)
+                {
+                    // player.FobStatus = GetFobStatusFromSteamId(player.SteamId);
+                }
+            }
+        }
+
+        response.Players.push_back(std::move(player));
+    };
+
+    std::vector<uint64_t> candidateIds;
+    {
+        std::lock_guard dbLock(this->pImpl_->dbMutex_);
+        for (const auto &row : this->pImpl_->db_(
+                 sqlpp::select(ids.konamid)
+                     .from(ids)
+                     .order_by(sqlpp::asc(sqlpp::verbatim<sqlpp::integral>("RANDOM()")))))
+        {
+            candidateIds.push_back(row.konamid);
+        }
+    }
+
+    bool refreshFailed = false;
+    for (const auto konamiId : candidateIds)
+    {
+        if (response.Players.size() >= playerCount)
+        {
+            break;
+        }
+
+        const auto lastUpdate = GetPlayerLastUpdate(konamiId);
+        bool hasRanking = false;
+        {
+            std::lock_guard dbLock(this->pImpl_->dbMutex_);
+            for (const auto &row : this->pImpl_->db_(
+                     sqlpp::select(rankings.playerid)
+                         .from(rankings)
+                         .where(rankings.playerid == konamiId)))
+            {
+                hasRanking = true;
+                break;
+            }
+        }
+
+        const bool updateRequired = !hasRanking ||
+                                    !lastUpdate.has_value() ||
+                                    std::chrono::steady_clock::now() - lastUpdate.value() >= std::chrono::hours(1);
+        bool refreshSucceeded = true;
+
+        if (updateRequired)
+        {
+            const auto updateResult = UpdatePlayerInfo(konamiId, IdType::KONAMI);
+            std::println("UpdatePlayerInfo result for {}: {}", konamiId, static_cast<int>(updateResult));
+            if (updateResult != UpdatePlayerInfoResult::SUCCESS)
+            {
+                refreshFailed = true;
+                refreshSucceeded = false;
+            }
+        }
+
+        std::vector<Player> updatedPlayers;
+        {
+            std::lock_guard dbLock(this->pImpl_->dbMutex_);
+            for (const auto &updatedRow : this->pImpl_->db_(
+                     sqlpp::select(rankings.playerid,
+                                   ids.steamid,
+                                   rankings.win,
+                                   rankings.lose,
+                                   rankings.sneakgrade,
+                                   rankings.sneakrank,
+                                   rankings.score)
+                         .from(rankings.join(ids).on(rankings.playerid == ids.konamid))
+                         .where((rankings.playerid == konamiId) &&
+                                (rankings.sneakgrade >= minSneakGrade) &&
+                                (rankings.sneakgrade <= maxSneakGrade))))
+            {
+                if (refreshSucceeded)
+                {
+                    updatedPlayers.push_back(makePlayer(updatedRow));
+                }
+            }
+        }
+        for (auto &player : updatedPlayers)
+        {
+            appendPlayer(std::move(player));
+        }
+    }
+
+    response.PlayerCount = static_cast<uint32_t>(response.Players.size());
+    response.Result = refreshFailed ? ResponseResult::ERROR : ResponseResult::OK;
+    this->pImpl_->ResolveSteamNames(response.Players);
+    return response;
+}
+
+bool TPPWebAPI::Server::OpenWormhole(uint64_t ownerSteamId, uint64_t targetKonamiId)
+{
+    const auto ownerKonamiId = GetKonamiIdFromSteamId(ownerSteamId);
+    if (ownerKonamiId == 0)
+    {
+        return false;
+    }
+
+    std::lock_guard tppClientLock(this->pImpl_->tppClientMutex_);
+
+    // Needs to be send multiple times for some reason
+    for (int i = 0; i < 5; i++)
+    {
+        auto result = this->pImpl_->tppClient_.CmdOpenWormhole({
+            .flag = "BLACK",
+            .is_open = 1,
+            .player_id = ownerKonamiId,
+            .retaliate_score = 10,
+            .to_player_id = targetKonamiId,
+        });
+
+        if (!result.has_value() || result.value().result != TPPAPI::Tpp::Result::NOERR)
+        {
+            return false;
+        }
+    }
+
+    return true;
+}
+
+void TPPWebAPI::Server::AddIdToDb(uint64_t steamId, uint64_t konamiId)
+{
+    const auto ids = Tables::Ids{};
+
+    std::lock_guard dbLock(this->pImpl_->dbMutex_);
+    this->pImpl_->db_(
+        sqlpp::sqlite3::insert_into(ids)
+            .set(
+                ids.steamid = steamId,
+                ids.konamid = konamiId)
+            .on_conflict(ids.steamid)
+            .do_update(
+                ids.konamid = konamiId));
+}
+
+void TPPWebAPI::Server::AddMotherBaseToDb(uint64_t konamiId, uint64_t motherBaseId, int64_t fobIndex, int64_t areaId,
+                                          uint64_t constructParam, int64_t platformCount, int64_t securityRank)
+{
+    const auto mbs = Tables::Motherbases{};
+
+    std::lock_guard dbLock(this->pImpl_->dbMutex_);
+    this->pImpl_->db_(
+        sqlpp::sqlite3::insert_into(mbs)
+            .set(mbs.motherbaseid = motherBaseId,
+                 mbs.fobindex = fobIndex,
+                 mbs.ownerplayerid = konamiId,
+                 mbs.areaid = areaId,
+                 mbs.constructparam = constructParam,
+                 mbs.platformcount = platformCount,
+                 mbs.securityrank = securityRank)
+            .on_conflict(mbs.motherbaseid)
+            .do_update(
+                mbs.fobindex = fobIndex,
+                mbs.ownerplayerid = konamiId,
+                mbs.areaid = areaId,
+                mbs.constructparam = constructParam,
+                mbs.platformcount = platformCount,
+                mbs.securityrank = securityRank));
+}
+
+void TPPWebAPI::Server::AddRankingToDb(uint64_t konamiId, uint32_t win, uint32_t lose, uint32_t sneakGrade, uint32_t sneakRank, uint32_t score)
+{
+    const auto rankings = Tables::Rankings{};
+
+    std::lock_guard dbLock(this->pImpl_->dbMutex_);
+    this->pImpl_->db_(
+        sqlpp::sqlite3::insert_into(rankings)
+            .set(rankings.playerid = konamiId,
+                 rankings.win = win,
+                 rankings.lose = lose,
+                 rankings.sneakgrade = sneakGrade,
+                 rankings.sneakrank = sneakRank,
+                 rankings.score = score)
+            .on_conflict(rankings.playerid)
+            .do_update(
+                rankings.win = win,
+                rankings.lose = lose,
+                rankings.sneakgrade = sneakGrade,
+                rankings.sneakrank = sneakRank,
+                rankings.score = score));
+}
+
+void TPPWebAPI::Server::UpdateLastUpdateToDb(uint64_t konamiId)
+{
+    const auto lastUpdate = Tables::LastUpdate{};
+
+    const auto now = std::format(
+        "{:%Y-%m-%d %H:%M:%S}",
+        std::chrono::floor<std::chrono::seconds>(std::chrono::system_clock::now()));
+
+    std::lock_guard dbLock(this->pImpl_->dbMutex_);
+    this->pImpl_->db_(
+        sqlpp::sqlite3::insert_into(lastUpdate)
+            .set(lastUpdate.playerid = static_cast<int64_t>(konamiId),
+                 lastUpdate.updatedat = now)
+            .on_conflict(lastUpdate.playerid)
+            .do_update(lastUpdate.updatedat = now));
+}
+
+void TPPWebAPI::Server::UpdateLastSeenToDb(uint64_t konamiId)
+{
+    const auto lastUpdate = Tables::LastUpdate{};
+    const auto now = std::format(
+        "{:%Y-%m-%d %H:%M:%S}",
+        std::chrono::floor<std::chrono::seconds>(std::chrono::system_clock::now()));
+
+    std::lock_guard dbLock(this->pImpl_->dbMutex_);
+    this->pImpl_->db_(
+        sqlpp::sqlite3::insert_into(lastUpdate)
+            .set(lastUpdate.playerid = static_cast<int64_t>(konamiId),
+                 lastUpdate.lastseen = now)
+            .on_conflict(lastUpdate.playerid)
+            .do_update(lastUpdate.lastseen = now));
+}
+
+void TPPWebAPI::Server::DeletePlayersNotSeenRecentlyFromDb()
+{
+    const auto ids = Tables::Ids{};
+    const auto lastUpdate = Tables::LastUpdate{};
+    const auto cutoff = std::format(
+        "{:%Y-%m-%d %H:%M:%S}",
+        std::chrono::floor<std::chrono::seconds>(
+            std::chrono::system_clock::now() - std::chrono::hours(24 * 14)));
+
+    std::lock_guard dbLock(this->pImpl_->dbMutex_);
+    this->pImpl_->db_(
+        sqlpp::sqlite3::delete_from(ids)
+            .where(ids.konamid.in(
+                sqlpp::select(lastUpdate.playerid)
+                    .from(lastUpdate)
+                    .where(lastUpdate.lastseen < cutoff))));
+}
+
+std::optional<std::chrono::steady_clock::time_point> TPPWebAPI::Server::GetPlayerLastUpdate(uint64_t konamiId)
+{
+    const auto lastUpdate = Tables::LastUpdate{};
+
+    {
+        std::lock_guard dbLock(this->pImpl_->dbMutex_);
+        for (const auto &row : this->pImpl_->db_(
+                 sqlpp::select(lastUpdate.updatedat)
+                     .from(lastUpdate)
+                     .where(lastUpdate.playerid == static_cast<int64_t>(konamiId))))
+        {
+            std::chrono::sys_seconds updatedAt;
+            std::istringstream timestampStream{std::string(row.updatedat)};
+            timestampStream >> std::chrono::parse("%F %T", updatedAt);
+            timestampStream >> std::ws;
+            if (timestampStream.fail() || !timestampStream.eof())
+            {
+                throw std::runtime_error("Invalid last_update timestamp for player " + std::to_string(konamiId));
+            }
+
+            const auto age = std::chrono::system_clock::now() - updatedAt;
+            return std::chrono::steady_clock::now() -
+                   std::chrono::duration_cast<std::chrono::steady_clock::duration>(age);
+        }
+    }
+
+    return std::nullopt;
+}

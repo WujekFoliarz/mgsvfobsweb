@@ -1,0 +1,81 @@
+{
+	"abstract" : true,
+	"artifacts" : 
+	[
+		{
+			"path" : "/usr/lib/libzstd.so.1.6.0"
+		}
+	],
+	"backtrace" : 5,
+	"backtraceGraph" : 
+	{
+		"commands" : 
+		[
+			"add_library",
+			"include",
+			"find_package"
+		],
+		"files" : 
+		[
+			"/usr/lib/cmake/zstd/zstdTargets_shared.cmake",
+			"/usr/lib/cmake/zstd/zstdConfig.cmake",
+			"thirdparty/cpp-httplib/CMakeLists.txt"
+		],
+		"nodes" : 
+		[
+			{
+				"file" : 2
+			},
+			{
+				"command" : 2,
+				"file" : 2,
+				"line" : 276,
+				"parent" : 0
+			},
+			{
+				"file" : 1,
+				"parent" : 1
+			},
+			{
+				"command" : 1,
+				"file" : 1,
+				"line" : 43,
+				"parent" : 2
+			},
+			{
+				"file" : 0,
+				"parent" : 3
+			},
+			{
+				"command" : 0,
+				"file" : 0,
+				"line" : 68,
+				"parent" : 4
+			}
+		]
+	},
+	"codemodelVersion" : 
+	{
+		"major" : 2,
+		"minor" : 12
+	},
+	"id" : "zstd::libzstd_shared::@ffe2c33d58cb11e99039",
+	"imported" : true,
+	"interfaceIncludes" : 
+	[
+		{
+			"isSystem" : true,
+			"path" : "/usr/include"
+		}
+	],
+	"local" : true,
+	"name" : "zstd::libzstd_shared",
+	"nameOnDisk" : "libzstd.so.1.6.0",
+	"paths" : 
+	{
+		"build" : "thirdparty/cpp-httplib",
+		"source" : "thirdparty/cpp-httplib"
+	},
+	"sources" : [],
+	"type" : "SHARED_LIBRARY"
+}
