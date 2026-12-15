@@ -15,7 +15,7 @@ int main(int argc, char *argv[])
         return 2;
     }
 
-    const std::string ip = argc > 1 ? argv[1] : "0.0.0.0";
+    const std::string ip = argc > 1 ? argv[1] : "localhost";
     uint32_t port = 8080;
     if (argc > 2)
     {

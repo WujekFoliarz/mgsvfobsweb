@@ -529,6 +529,7 @@ namespace TPPAPI
             };
 
             const auto responseJson = ExecuteCommand(commandHeader);
+
             if (!responseJson.is_object() || !responseJson.contains("data") || !responseJson["data"].is_object())
             {
                 std::println("Server response did not contain a command data object");

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <stop_token>
@@ -22,6 +23,7 @@ namespace TPPWebAPI
         uint64_t GetKonamiIdFromSteamId(uint64_t steamId);
         uint64_t GetSteamIdFromKonamiId(uint64_t konamiId);
         UpdatePlayerInfoResult UpdatePlayerInfo(uint64_t id, IdType idType);
+        std::size_t PurgeAllFollowers();
         FobStatus GetFobStatusFromSteamId(uint64_t steamId);
         RandomPickupResponse GetRandomPickup(uint32_t playerCount, uint32_t minSneakGrade, uint32_t maxSneakGrade);
         bool OpenWormhole(uint64_t ownerSteamId, uint64_t targetKonamiId);

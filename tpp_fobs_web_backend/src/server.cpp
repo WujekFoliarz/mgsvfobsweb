@@ -225,9 +225,8 @@ public:
                     avatarUrl = steamPlayer["avatarfull"].get<std::string>();
                 }
                 profiles.emplace(steamId, std::pair{
-                    steamPlayer["personaname"].get<std::string>(),
-                    std::move(avatarUrl)
-                });
+                                              steamPlayer["personaname"].get<std::string>(),
+                                              std::move(avatarUrl)});
             }
 
             for (size_t index = start; index < end; ++index)
@@ -589,6 +588,8 @@ void TPPWebAPI::Server::DataCollector(std::stop_token st)
     uint32_t currentRankingIndex = 0;
     auto nextStalePlayerCleanup = std::chrono::steady_clock::now() + std::chrono::hours(24);
 
+    PurgeAllFollowers();
+
     TPPAPI::Tpp::CmdGetRankingRequest rankingRequest = {
         .event_id = 3, // Cored (no intruder)
         .get_type = "BEST",
@@ -743,6 +744,13 @@ TPPWebAPI::UpdatePlayerInfoResult TPPWebAPI::Server::UpdatePlayerInfo(uint64_t i
 
     if (it == targetList.end())
     {
+        auto deleteFollowResult = this->pImpl_->tppClient_.CmdDeleteFollow({.player_id = it->owner_info.player_id});
+
+        if (!deleteFollowResult.has_value())
+        {
+            return UpdatePlayerInfoResult::DELETE_FOLLOW_NO_DATA;
+        }
+        
         return UpdatePlayerInfoResult::FOB_LIST_PLAYER_NOT_FOUND;
     }
 
@@ -787,6 +795,53 @@ TPPWebAPI::UpdatePlayerInfoResult TPPWebAPI::Server::UpdatePlayerInfo(uint64_t i
     this->pImpl_->ResolveSteamNames(updatedPlayer, true);
 
     return UpdatePlayerInfoResult::SUCCESS;
+}
+
+std::size_t TPPWebAPI::Server::PurgeAllFollowers()
+{
+    std::lock_guard tppClientLock(this->pImpl_->tppClientMutex_);
+    std::size_t deletedCount = 0;
+
+    for (;;)
+    {
+        const auto followList = this->pImpl_->tppClient_.CmdGetFobTargetList({
+            .index = 0,
+            .num = 30,
+            .type = TPPAPI::Tpp::TargetListType::FOLLOW,
+        });
+        if (!followList)
+        {
+            throw std::runtime_error("Failed to retrieve the FOLLOW list while purging followers");
+        }
+        if (followList->result != TPPAPI::Tpp::Result::NOERR &&
+            followList->result != TPPAPI::Tpp::Result::ERR_ALREADY_BELONG)
+        {
+            throw std::runtime_error("The server rejected the FOLLOW list request while purging followers");
+        }
+        if (followList->target_list.empty())
+        {
+            return deletedCount;
+        }
+
+        for (const auto &target : followList->target_list)
+        {
+            const auto playerId = target.owner_info.player_id;
+            if (playerId <= 0)
+            {
+                throw std::runtime_error("The FOLLOW list contained an invalid player ID");
+            }
+
+            const auto deleteResult = this->pImpl_->tppClient_.CmdDeleteFollow({
+                .player_id = static_cast<uint64_t>(playerId),
+            });
+            if (!deleteResult || deleteResult->result != TPPAPI::Tpp::Result::NOERR)
+            {
+                throw std::runtime_error(
+                    "Failed to remove player " + std::to_string(playerId) + " while purging followers");
+            }
+            ++deletedCount;
+        }
+    }
 }
 
 TPPWebAPI::FobStatus TPPWebAPI::Server::GetFobStatusFromSteamId(uint64_t steamId)
@@ -945,7 +1000,7 @@ TPPWebAPI::RandomPickupResponse TPPWebAPI::Server::GetRandomPickup(uint32_t play
 
         const bool updateRequired = !hasRanking ||
                                     !lastUpdate.has_value() ||
-                                    std::chrono::steady_clock::now() - lastUpdate.value() >= std::chrono::hours(1);
+                                    std::chrono::steady_clock::now() - lastUpdate.value() >= std::chrono::hours(24);
         bool refreshSucceeded = true;
 
         if (updateRequired)
