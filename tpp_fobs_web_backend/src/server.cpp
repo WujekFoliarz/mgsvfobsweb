@@ -17,6 +17,7 @@
 #include <stdexcept>
 #include <thread>
 #include <unordered_map>
+#include <unordered_set>
 #include <utility>
 #include <vector>
 
@@ -588,7 +589,15 @@ void TPPWebAPI::Server::DataCollector(std::stop_token st)
     uint32_t currentRankingIndex = 0;
     auto nextStalePlayerCleanup = std::chrono::steady_clock::now() + std::chrono::hours(24);
 
-    PurgeAllFollowers();
+    try
+    {
+        const auto deletedCount = PurgeAllFollowers();
+        std::println("Purged {} followers", deletedCount);
+    }
+    catch (const std::exception &error)
+    {
+        std::println("Failed to purge followers: {}", error.what());
+    }
 
     TPPAPI::Tpp::CmdGetRankingRequest rankingRequest = {
         .event_id = 3, // Cored (no intruder)
@@ -620,6 +629,7 @@ void TPPWebAPI::Server::DataCollector(std::stop_token st)
             for (auto &player : result.value().ranking_list)
             {
                 highestSeenScore = std::max(highestSeenScore, player.score);
+                
                 // Add if the player won at least once in the period.
                 if (player.score > 0) 
                 {
@@ -812,6 +822,7 @@ std::size_t TPPWebAPI::Server::PurgeAllFollowers()
 {
     std::lock_guard tppClientLock(this->pImpl_->tppClientMutex_);
     std::size_t deletedCount = 0;
+    std::unordered_set<uint64_t> deletedPlayerIds;
 
     for (;;)
     {
@@ -840,6 +851,11 @@ std::size_t TPPWebAPI::Server::PurgeAllFollowers()
             if (playerId <= 0)
             {
                 throw std::runtime_error("The FOLLOW list contained an invalid player ID");
+            }
+            if (!deletedPlayerIds.insert(static_cast<uint64_t>(playerId)).second)
+            {
+                throw std::runtime_error(
+                    "The FOLLOW list did not make progress while purging player " + std::to_string(playerId));
             }
 
             const auto deleteResult = this->pImpl_->tppClient_.CmdDeleteFollow({

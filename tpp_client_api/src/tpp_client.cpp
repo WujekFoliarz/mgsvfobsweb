@@ -4,6 +4,8 @@
 #include "cpr/cpr.h"
 
 #include <zlib.h>
+#include <chrono>
+#include <cstdio>
 #include <print>
 
 static inline uint32_t BSwap32(uint32_t x)
@@ -158,6 +160,7 @@ nlohmann::json TPPAPI::Client::ExecuteCommand(const CommandHeader &commandHeader
         data = ZlibCompress(data);
     }
     std::println("Sending cmd {}", commandHeader.Data);
+    std::fflush(stdout);
     if (commandHeader.SessionCrypto)
         message["data"] = BlowfishEncrypt(data, true);
     else if (commandHeader.Compress)
@@ -176,7 +179,9 @@ nlohmann::json TPPAPI::Client::ExecuteCommand(const CommandHeader &commandHeader
             {"Connection", "Keep-Alive"},
             {"Content-Type", "application/x-www-form-urlencoded"},
         },
-        cpr::Payload{{"httpMsg", encrypted}});
+        cpr::Payload{{"httpMsg", encrypted}},
+        cpr::ConnectTimeout{std::chrono::seconds(10)},
+        cpr::Timeout{std::chrono::seconds(30)});
 
     if (response.text.empty())
     {
@@ -189,6 +194,7 @@ nlohmann::json TPPAPI::Client::ExecuteCommand(const CommandHeader &commandHeader
         const std::string outerPlaintext = BlowfishDecrypt(response.text, false);
         auto json = nlohmann::json::parse(outerPlaintext);
         std::println("Response envelope: compress={}, session_crypto={}, original_size={}",json.value("compress", false), json.value("session_crypto", false),json.value("original_size", 0));
+        std::fflush(stdout);
 
         if (json.contains("data") && json["data"].is_string())
         {
@@ -208,6 +214,7 @@ nlohmann::json TPPAPI::Client::ExecuteCommand(const CommandHeader &commandHeader
                 try
                 {
                     std::println("{}", data);
+                    std::fflush(stdout);
                     data = base64::from_base64(data);
                 }
                 catch (const std::exception &error)
@@ -229,6 +236,7 @@ nlohmann::json TPPAPI::Client::ExecuteCommand(const CommandHeader &commandHeader
     catch (const std::exception &error)
     {
         std::println("[tpp_client] Failed to decode server response: {}", error.what());
+        std::fflush(stdout);
         return {};
     }
 }
