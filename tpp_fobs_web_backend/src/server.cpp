@@ -1086,7 +1086,7 @@ bool TPPWebAPI::Server::OpenWormhole(uint64_t ownerSteamId, uint64_t targetKonam
     std::lock_guard tppClientLock(this->pImpl_->tppClientMutex_);
 
     // Needs to be send multiple times for some reason
-    for (int i = 0; i < 5; i++)
+    for (int i = 0; i < 10; i++)
     {
         auto result = this->pImpl_->tppClient_.CmdOpenWormhole({
             .flag = "BLACK",
