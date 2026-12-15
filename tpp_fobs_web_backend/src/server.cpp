@@ -616,10 +616,21 @@ void TPPWebAPI::Server::DataCollector(std::stop_token st)
 
         if (result.has_value())
         {
+            int64_t highestSeenScore = 0;
             for (auto &player : result.value().ranking_list)
             {
-                AddIdToDb(player.player_info.xuid, player.player_info.player_id);
-                UpdateLastSeenToDb(player.player_info.player_id);
+                highestSeenScore = std::max(highestSeenScore, player.score);
+                // Add if the player won at least once in the period.
+                if (player.score > 0) 
+                {
+                    AddIdToDb(player.player_info.xuid, player.player_info.player_id);
+                    UpdateLastSeenToDb(player.player_info.player_id);
+                }
+            }
+
+            if (highestSeenScore <= 0)
+            {
+                currentRankingIndex = 0;
             }
         }
         else
@@ -750,7 +761,7 @@ TPPWebAPI::UpdatePlayerInfoResult TPPWebAPI::Server::UpdatePlayerInfo(uint64_t i
         {
             return UpdatePlayerInfoResult::DELETE_FOLLOW_NO_DATA;
         }
-        
+
         return UpdatePlayerInfoResult::FOB_LIST_PLAYER_NOT_FOUND;
     }
 
