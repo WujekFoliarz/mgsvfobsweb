@@ -229,9 +229,9 @@ document.addEventListener("DOMContentLoaded", () => {
         blockadePromptOverlay.focus();
     }
 
-    function completeBlockadePrompt(message = "Logged in to server.") {
+    function completeBlockadePrompt(message = "") {
         if (!blockadePromptLoading) {
-            throw new Error("The FOB blockade prompt is not loading");
+            throw new Error("The prompt is not loading");
         }
 
         blockadePromptLoading = false;
@@ -260,6 +260,26 @@ document.addEventListener("DOMContentLoaded", () => {
         complete: completeBlockadePrompt
     });
 
+    async function checkServerAvailability() {
+        const message = "Server is unavailable at the moment.";
+
+        try {
+            const response = await withLoading(() =>
+                fetch(API_BASE_URL, { cache: "no-store" })
+            );
+            if (response.status === 200) {
+                return;
+            }
+
+            console.error(`Server availability check failed with HTTP ${response.status}`);
+        } catch (error) {
+            console.error("Server availability check failed", error);
+        }
+
+        startBlockadePrompt(message);
+        completeBlockadePrompt(message);
+    }
+
     let activeLoadingTasks = 0;
 
     async function withLoading(task) {
@@ -279,6 +299,8 @@ document.addEventListener("DOMContentLoaded", () => {
             }
         }
     }
+
+    checkServerAvailability();
 
     const profile = document.querySelector(".steam-profile");
     const profilePicture = document.querySelector(".profile-picture");
