@@ -265,7 +265,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         try {
             const response = await withLoading(() =>
-                fetch(API_BASE_URL, { cache: "no-store" })
+                fetch(API_BASE_URL, { cache: "no-store", credentials: "include" })
             );
             if (response.status === 200) {
                 return;
@@ -320,7 +320,9 @@ document.addEventListener("DOMContentLoaded", () => {
                 minSneakGrade: String(gradeBounds.min),
                 maxSneakGrade: String(gradeBounds.max)
             });
-            const response = await fetch(`${API_BASE_URL}/random-pickup?${query}`);
+            const response = await fetch(`${API_BASE_URL}/random-pickup?${query}`, {
+                credentials: "include"
+            });
             if (!response.ok) {
                 throw new Error(`FOB request failed with HTTP ${response.status}`);
             }
@@ -372,7 +374,8 @@ document.addEventListener("DOMContentLoaded", () => {
     async function requestFobStatus(steamId) {
         const query = new URLSearchParams({ id: steamId });
         const response = await fetch(
-            `${API_BASE_URL}/get-fob-status-from-steam-id?${query}`
+            `${API_BASE_URL}/get-fob-status-from-steam-id?${query}`,
+            { credentials: "include" }
         );
         if (!response.ok) {
             throw new Error(`FOB status request failed with HTTP ${response.status}`);
@@ -449,7 +452,9 @@ document.addEventListener("DOMContentLoaded", () => {
             targetKonamiId
         });
         try {
-            const response = await fetch(`${API_BASE_URL}/open-wormhole?${query}`);
+            const response = await fetch(`${API_BASE_URL}/open-wormhole?${query}`, {
+                credentials: "include"
+            });
             if (response.status === 200) {
                 completeBlockadePrompt("Wormhole has opened.");
                 return;

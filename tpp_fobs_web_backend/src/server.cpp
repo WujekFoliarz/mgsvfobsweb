@@ -547,6 +547,7 @@ void TPPWebAPI::Server::Start(const std::string &ip, uint32_t port, const std::s
         [this](const httplib::Request &req, httplib::Response &res)
         {
             res.set_header("Access-Control-Allow-Origin", "https://wujekfoliarz.github.io");
+            res.set_header("Access-Control-Allow-Credentials", "true");
 
             std::chrono::seconds retryAfter;
             if (!this->pImpl_->IsRateLimited(req.remote_addr, retryAfter))
