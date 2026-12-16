@@ -5,6 +5,7 @@
 #include <chrono>
 #include <cpr/cpr.h>
 #include <deque>
+#include <filesystem>
 #include <httplib.h>
 #include <sqlpp23/sqlpp23.h>
 #include <nlohmann/json.hpp>
@@ -540,15 +541,31 @@ void TPPWebAPI::Server::Start(const std::string &ip, uint32_t port, const std::s
         throw std::invalid_argument("Login to TPP failed");
     }
 
+    std::error_code executablePathError;
+    const auto executablePath = std::filesystem::read_symlink("/proc/self/exe", executablePathError);
+    if (executablePathError)
+    {
+        throw std::runtime_error("Failed to determine executable path: " + executablePathError.message());
+    }
+
+    const auto resourcesPath = executablePath.parent_path() / "res";
+    const auto assetsPath = resourcesPath / "assets";
+    if (!this->pImpl_->httpSvr_.set_mount_point("/assets", assetsPath.string()))
+    {
+        throw std::runtime_error("Failed to mount web assets from '" + assetsPath.string() + "'");
+    }
+
+    if (!this->pImpl_->httpSvr_.set_mount_point("/", resourcesPath.string()))
+    {
+        throw std::runtime_error("Failed to mount web resources from '" + resourcesPath.string() + "'");
+    }
+
     this->pImpl_->backgroundThread_ = std::jthread([this](std::stop_token st)
                                                    { this->DataCollector(st); });
 
     this->pImpl_->httpSvr_.set_pre_routing_handler(
         [this](const httplib::Request &req, httplib::Response &res)
         {
-            res.set_header("Access-Control-Allow-Origin", "https://wujekfoliarz.github.io");
-            res.set_header("Access-Control-Allow-Credentials", "true");
-
             std::chrono::seconds retryAfter;
             if (!this->pImpl_->IsRateLimited(req.remote_addr, retryAfter))
             {
@@ -560,9 +577,6 @@ void TPPWebAPI::Server::Start(const std::string &ip, uint32_t port, const std::s
             res.set_content("Rate limit exceeded: maximum 60 requests per minute per IP", "text/plain");
             return httplib::Server::HandlerResponse::Handled;
         });
-
-    this->pImpl_->httpSvr_.Get("/", [](const httplib::Request &, httplib::Response &res)
-                               { res.set_content("", "text/plain"); });
 
     this->pImpl_->httpSvr_.Get("/nukes", [this](const httplib::Request &, httplib::Response &res)
                                { this->pImpl_->HandleNukes(res); });

@@ -47,7 +47,7 @@ const RankTetureUvs = {
 }
 
 const STEAM64_STORAGE_KEY = "mgsvfobs.steam64Id";
-const API_BASE_URL = "https://mgsvfobsweb.mikrus.dev";
+const API_BASE_URL = window.location.origin;
 
 const setRankIcon = (element, league, grade) => {
     const uv = league ? RankTetureUvs.league[grade] : RankTetureUvs.fob[grade]
@@ -260,26 +260,6 @@ document.addEventListener("DOMContentLoaded", () => {
         complete: completeBlockadePrompt
     });
 
-    async function checkServerAvailability() {
-        const message = "Server is unavailable at the moment.";
-
-        try {
-            const response = await withLoading(() =>
-                fetch(API_BASE_URL, { cache: "no-store", credentials: "include" })
-            );
-            if (response.status === 200) {
-                return;
-            }
-
-            console.error(`Server availability check failed with HTTP ${response.status}`);
-        } catch (error) {
-            console.error("Server availability check failed", error);
-        }
-
-        startBlockadePrompt(message);
-        completeBlockadePrompt(message);
-    }
-
     let activeLoadingTasks = 0;
 
     async function withLoading(task) {
@@ -299,8 +279,6 @@ document.addEventListener("DOMContentLoaded", () => {
             }
         }
     }
-
-    checkServerAvailability();
 
     const profile = document.querySelector(".steam-profile");
     const profilePicture = document.querySelector(".profile-picture");

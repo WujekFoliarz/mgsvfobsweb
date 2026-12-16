@@ -19,5 +19,12 @@ add_subdirectory(thirdparty/sqlpp23)
 add_subdirectory(../tpp_client_api ../tpp_client_api)
 add_executable(${PROJECT_NAME} ${MY_SOURCES})
 
+add_custom_target(copy_web_resources ALL
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+        "${CMAKE_CURRENT_SOURCE_DIR}/res"
+        "${CMAKE_CURRENT_BINARY_DIR}/res"
+)
+add_dependencies(${PROJECT_NAME} copy_web_resources)
+
 target_include_directories(${PROJECT_NAME} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
 target_link_libraries(${PROJECT_NAME} PRIVATE httplib nlohmann_json::nlohmann_json sqlpp23::core sqlpp23::sqlite3 tppclientapi cpr)
