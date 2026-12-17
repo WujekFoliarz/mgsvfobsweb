@@ -5,8 +5,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="icon" href="favicon.ico" sizes="any">
-    <link rel="stylesheet" href="index.css">
-    <script src="index.js"></script>
+    <link rel="stylesheet" href="index.css?v=20261217">
+    <script src="index.js?v=20261217"></script>
     <title>MGSV Fobs</title>
 </head>
 
@@ -178,15 +178,11 @@
                 <section id="settings-panel" class="tab-panel" aria-labelledby="settings-tab" hidden>
                     <div class="settings-content">
                         <h2>Player Settings</h2>
-                        <form id="player-settings-form" class="settings-form">
-                            <label for="steam64-id">Steam64 ID</label>
-                            <input id="steam64-id" name="steam64-id" type="text" inputmode="numeric"
-                                autocomplete="off" minlength="17" maxlength="17" pattern="[0-9]{17}" required
-                                aria-describedby="steam64-help steam64-status" />
-                            <p id="steam64-help">Paste your 17-digit Steam64 ID. It will be saved in this browser.</p>
-                            <button class="send-button" type="submit">Save ID</button>
-                            <p id="steam64-status" class="settings-status" role="status" aria-live="polite"></p>
-                        </form>
+                        <p id="steam-auth-status" class="settings-status" role="status" aria-live="polite">
+                            Checking Steam sign-in...
+                        </p>
+                        <a id="steam-login-link" class="send-button" href="/auth">Sign in with Steam</a>
+                        <a id="steam-logout-link" class="send-button" href="/auth/logout" hidden>Log out</a>
                     </div>
                     <button class="back-to-tabs" type="button">Back</button>
                 </section>

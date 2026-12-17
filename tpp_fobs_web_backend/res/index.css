@@ -481,6 +481,7 @@ select:hover {
     font-size: clamp(0.9rem, 1.5vw, 1.1rem);
     font-weight: bold;
     text-align: center;
+    white-space: pre-line;
     text-shadow: 0 0 3px rgba(255, 255, 255, 0.8);
 }
 

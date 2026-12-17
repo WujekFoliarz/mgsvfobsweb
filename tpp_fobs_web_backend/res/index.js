@@ -46,8 +46,17 @@ const RankTetureUvs = {
     ]
 }
 
-const STEAM64_STORAGE_KEY = "mgsvfobs.steam64Id";
 const API_BASE_URL = window.location.origin;
+
+async function getAuthenticatedSteamId() {
+    const response = await fetch(`${API_BASE_URL}/auth/session`);
+    if (!response.ok) {
+        return null;
+    }
+
+    const session = await response.json();
+    return /^\d{17}$/.test(session.steamId) ? session.steamId : null;
+}
 
 const setRankIcon = (element, league, grade) => {
     const uv = league ? RankTetureUvs.league[grade] : RankTetureUvs.fob[grade]
@@ -301,6 +310,11 @@ document.addEventListener("DOMContentLoaded", () => {
             const response = await fetch(`${API_BASE_URL}/random-pickup?${query}`, {
                 credentials: "include"
             });
+
+            if (response.status == 429) {
+                startBlockadePrompt();
+                completeBlockadePrompt("You're being rate limited\nPlease wait and slow down.");
+            }
             if (!response.ok) {
                 throw new Error(`FOB request failed with HTTP ${response.status}`);
             }
@@ -355,6 +369,12 @@ document.addEventListener("DOMContentLoaded", () => {
             `${API_BASE_URL}/get-fob-status-from-steam-id?${query}`,
             { credentials: "include" }
         );
+
+        if (response.status == 429) {
+            startBlockadePrompt();
+            completeBlockadePrompt("You're being rate limited\nPlease wait and slow down.");
+        }
+
         if (!response.ok) {
             throw new Error(`FOB status request failed with HTTP ${response.status}`);
         }
@@ -404,20 +424,6 @@ document.addEventListener("DOMContentLoaded", () => {
             return;
         }
 
-        let ownerSteamId;
-        try {
-            ownerSteamId = localStorage.getItem(STEAM64_STORAGE_KEY);
-        } catch (error) {
-            console.error("Unable to read saved Steam64 ID", error);
-            completeBlockadePrompt("Unable to read the saved Steam64 ID.");
-            return;
-        }
-
-        if (!ownerSteamId || !/^\d{17}$/.test(ownerSteamId)) {
-            completeBlockadePrompt("Enter a valid Steam64 ID in Settings first.");
-            return;
-        }
-
         const targetKonamiId = player.dataset.konamiId;
         if (!/^\d+$/.test(targetKonamiId)) {
             completeBlockadePrompt("This FOB is missing a valid Konami ID.");
@@ -425,16 +431,19 @@ document.addEventListener("DOMContentLoaded", () => {
         }
 
         updateBlockadePrompt("Opening wormhole...");
-        const query = new URLSearchParams({
-            ownerSteamId,
-            targetKonamiId
-        });
+        const query = new URLSearchParams({ targetKonamiId });
         try {
-            const response = await fetch(`${API_BASE_URL}/open-wormhole?${query}`, {
-                credentials: "include"
-            });
+            const response = await fetch(`${API_BASE_URL}/open-wormhole?${query}`);
             if (response.status === 200) {
                 completeBlockadePrompt("Wormhole has opened.");
+                return;
+            }
+            else if (response.status === 401) {
+                completeBlockadePrompt("Sign in with Steam in Settings first.");
+                return;
+            }
+            else if (response.status == 429) {
+                completeBlockadePrompt("You're being rate limited\nPlease wait and slow down.");
                 return;
             }
 
@@ -683,40 +692,25 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     });
 
-    const playerSettingsForm = document.querySelector("#player-settings-form");
-    const steam64Input = document.querySelector("#steam64-id");
-    const steam64Status = document.querySelector("#steam64-status");
+    const steamStatus = document.querySelector("#steam-auth-status");
+    const steamLoginLink = document.querySelector("#steam-login-link");
+    const steamLogoutLink = document.querySelector("#steam-logout-link");
 
-    try {
-        const savedSteam64Id = localStorage.getItem(STEAM64_STORAGE_KEY);
-        if (savedSteam64Id && /^\d{17}$/.test(savedSteam64Id)) {
-            steam64Input.value = savedSteam64Id;
-        }
-    } catch (error) {
-        console.error("Unable to read saved Steam64 ID", error);
-    }
-
-    steam64Input.addEventListener("input", () => {
-        steam64Input.setCustomValidity("");
-        steam64Status.textContent = "";
-    });
-
-    playerSettingsForm.addEventListener("submit", (event) => {
-        event.preventDefault();
-        const steam64Id = steam64Input.value.trim();
-        if (!/^\d{17}$/.test(steam64Id)) {
-            steam64Input.setCustomValidity("Enter a valid 17-digit Steam64 ID.");
-            steam64Input.reportValidity();
-            return;
-        }
-
-        steam64Input.setCustomValidity("");
-        try {
-            localStorage.setItem(STEAM64_STORAGE_KEY, steam64Id);
-            steam64Status.textContent = "Steam64 ID saved.";
-        } catch (error) {
-            console.error("Unable to save Steam64 ID", error);
-            steam64Status.textContent = "Unable to save Steam64 ID in this browser.";
-        }
-    });
+    getAuthenticatedSteamId()
+        .then((steamId) => {
+            if (steamId) {
+                steamStatus.textContent = `Signed in as Steam64 ID ${steamId}.`;
+                steamLoginLink.hidden = true;
+                steamLogoutLink.hidden = false;
+            } else {
+                steamStatus.textContent = "Not signed in.";
+                steamLoginLink.hidden = false;
+                steamLogoutLink.hidden = true;
+            }
+        })
+        .catch((error) => {
+            console.error("Unable to read Steam session", error);
+            steamStatus.textContent = "Unable to check Steam sign-in status.";
+            steamLogoutLink.hidden = true;
+        });
 });
