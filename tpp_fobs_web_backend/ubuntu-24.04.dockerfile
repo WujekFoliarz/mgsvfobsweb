@@ -6,6 +6,8 @@ ENV CMAKE_BUILD_PARALLEL_LEVEL=6
 
 RUN apt-get update && \
     apt-get install -y --no-install-recommends \
+        git \
+        ca-certificates \
         gcc-14 \
         g++-14 \
         cmake \

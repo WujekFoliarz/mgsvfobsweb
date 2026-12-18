@@ -129,7 +129,7 @@ static inline std::string ZlibCompress(const std::string &data)
 
 // ---------------------------------------
 
-TPPAPI::LoginResult TPPAPI::Client::Login(const LoginParamRaw& loginParam)
+TPPAPI::LoginResult TPPAPI::Client::Login(const LoginParamRaw &loginParam)
 {
     staticBlow_.SetKey(TPP_STATIC_KEY, GET_STATIC_KEY_LENGTH());
     std::string decodedCryptoKey = base64::from_base64(loginParam.CryptoKey);
@@ -159,14 +159,22 @@ nlohmann::json TPPAPI::Client::ExecuteCommand(const CommandHeader &commandHeader
     {
         data = ZlibCompress(data);
     }
-    std::println("Sending cmd {}", commandHeader.Data);
-    std::fflush(stdout);
+    std::string messageData;
+
     if (commandHeader.SessionCrypto)
-        message["data"] = BlowfishEncrypt(data, true);
+    {
+        messageData = BlowfishEncrypt(data, true);
+    }
     else if (commandHeader.Compress)
-        message["data"] = base64::to_base64(std::string_view(data.data(), data.size()));
+    {
+        messageData = base64::to_base64(BlowfishEncrypt(data, true));
+    }
     else
-        message["data"] = std::move(data);
+    {
+        messageData = std::move(data);
+    }
+
+    message["data"] = messageData;
 
     message["original_size"] = commandHeader.OriginalSize;
 
@@ -193,8 +201,6 @@ nlohmann::json TPPAPI::Client::ExecuteCommand(const CommandHeader &commandHeader
     {
         const std::string outerPlaintext = BlowfishDecrypt(response.text, false);
         auto json = nlohmann::json::parse(outerPlaintext);
-        std::println("Response envelope: compress={}, session_crypto={}, original_size={}",json.value("compress", false), json.value("session_crypto", false),json.value("original_size", 0));
-        std::fflush(stdout);
 
         if (json.contains("data") && json["data"].is_string())
         {
@@ -213,13 +219,10 @@ nlohmann::json TPPAPI::Client::ExecuteCommand(const CommandHeader &commandHeader
             {
                 try
                 {
-                    std::println("{}", data);
-                    std::fflush(stdout);
                     data = base64::from_base64(data);
                 }
-                catch (const std::exception &error)
+                catch (const std::exception &)
                 {
-                    //std::println("[tpp_client] Failed to decode base64: {}", error.what());
                 }
             }
 
@@ -300,7 +303,7 @@ std::string TPPAPI::Client::BlowfishDecrypt(const std::string &input, bool sessi
         uint32_t *word = reinterpret_cast<uint32_t *>(&bytes[i]);
         *word = BSwap32(*word);
     }
-    
+
     RemoveBlowfishPadding(bytes);
     return std::string(bytes.begin(), bytes.end());
 }

@@ -27,4 +27,12 @@ add_custom_target(copy_web_resources ALL
 add_dependencies(${PROJECT_NAME} copy_web_resources)
 
 target_include_directories(${PROJECT_NAME} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
-target_link_libraries(${PROJECT_NAME} PRIVATE httplib nlohmann_json::nlohmann_json sqlpp23::core sqlpp23::sqlite3 tppclientapi cpr)
+target_link_libraries(${PROJECT_NAME} PRIVATE
+    tppclientapi
+    zlibstatic
+    httplib
+    nlohmann_json::nlohmann_json
+    sqlpp23::core
+    sqlpp23::sqlite3
+    cpr
+)
