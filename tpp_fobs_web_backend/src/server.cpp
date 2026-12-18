@@ -80,8 +80,8 @@ namespace
 
         const auto pathStart = callback.find('/', schemeEnd + 3);
         return pathStart == std::string::npos
-            ? callback + "/"
-            : callback.substr(0, pathStart) + "/";
+                   ? callback + "/"
+                   : callback.substr(0, pathStart) + "/";
     }
 
     std::string UrlEncode(const std::string &value)
@@ -737,8 +737,7 @@ void TPPWebAPI::Server::Start(const std::string &ip, uint32_t port, const std::s
         }
 
         nlohmann::json response = {{"steamId", session->second}};
-        res.set_content(response.dump(), "application/json");
-    });
+        res.set_content(response.dump(), "application/json"); });
 
     this->pImpl_->httpSvr_.Get("/auth/logout", [this](const httplib::Request &req, httplib::Response &res)
                                {
@@ -752,8 +751,7 @@ void TPPWebAPI::Server::Start(const std::string &ip, uint32_t port, const std::s
             "Set-Cookie",
             "session=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0"
         );
-        res.set_redirect("/");
-    });
+        res.set_redirect("/"); });
 
     this->pImpl_->httpSvr_.Get("/auth/callback", [this](const httplib::Request &req, httplib::Response &res)
                                {
@@ -896,14 +894,14 @@ void TPPWebAPI::Server::Start(const std::string &ip, uint32_t port, const std::s
     res.set_header(
         "Set-Cookie",
         "session=" + token +
-        "; HttpOnly; SameSite=Lax; Path=/"
+        "; HttpOnly; SameSite=Lax; Path=/; Max-Age=31536000"
     );
 
     res.set_redirect("/"); });
 
     this->pImpl_->httpSvr_.Get("/auth", [](const httplib::Request &req,
-                              httplib::Response &res)
-            {
+                                           httplib::Response &res)
+                               {
 
     const std::string callback = CallbackUrl();
     const std::string realm = RealmUrl(callback);
@@ -924,7 +922,6 @@ void TPPWebAPI::Server::Start(const std::string &ip, uint32_t port, const std::s
 
 void TPPWebAPI::Server::DataCollector(std::stop_token st)
 {
-    uint32_t currentRankingIndex = 0;
     auto nextStalePlayerCleanup = std::chrono::steady_clock::now() + std::chrono::hours(24);
 
     try
@@ -937,6 +934,7 @@ void TPPWebAPI::Server::DataCollector(std::stop_token st)
         std::println("Failed to purge followers: {}", error.what());
     }
 
+    uint32_t currentRankingIndex = 1;
     TPPAPI::Tpp::CmdGetRankingRequest rankingRequest = {
         .event_id = 3, // Cored (no intruder)
         .get_type = "BEST",
@@ -945,21 +943,24 @@ void TPPWebAPI::Server::DataCollector(std::stop_token st)
         .num = 12,
         .type = "SNEAK_EVENT"};
 
-    while (!st.stop_requested())
-    {
-        if (std::chrono::steady_clock::now() >= nextStalePlayerCleanup)
-        {
-            DeletePlayersNotSeenRecentlyFromDb();
-            nextStalePlayerCleanup = std::chrono::steady_clock::now() + std::chrono::hours(24);
-        }
+    uint32_t currentRankingFobEventIndex = 1;
+    TPPAPI::Tpp::CmdGetRankingRequest rankingRequestFobEvent = {
+        .event_id = 14, // Fob Event Points
+        .get_type = "BEST",
+        .index = currentRankingFobEventIndex,
+        .is_new = 0,
+        .num = 12,
+        .type = "SNEAK_EVENT"};
 
-        rankingRequest.index = currentRankingIndex;
+    auto processRequest = [this](TPPAPI::Tpp::CmdGetRankingRequest &request, uint32_t &index)
+    {
+        request.index = index;
         std::optional<TPPAPI::Tpp::CmdGetRankingResponse> result;
         {
             std::lock_guard lock(this->pImpl_->tppClientMutex_);
-            result = this->pImpl_->tppClient_.CmdGetRanking(rankingRequest);
+            result = this->pImpl_->tppClient_.CmdGetRanking(request);
         }
-        currentRankingIndex += rankingRequest.num;
+        index += request.num;
 
         if (result.has_value())
         {
@@ -968,7 +969,7 @@ void TPPWebAPI::Server::DataCollector(std::stop_token st)
             {
                 highestSeenScore = std::max(highestSeenScore, player.score);
 
-                // Add if the player won at least once in the period.
+                // If scores are all zeros, that means we reached the end.
                 if (player.score > 0)
                 {
                     AddIdToDb(player.player_info.xuid, player.player_info.player_id);
@@ -978,13 +979,25 @@ void TPPWebAPI::Server::DataCollector(std::stop_token st)
 
             if (highestSeenScore <= 0)
             {
-                currentRankingIndex = 0;
+                index = 1;
             }
         }
         else
         {
-            currentRankingIndex = 0;
+            index = 1;
         }
+    };
+
+    while (!st.stop_requested())
+    {
+        if (std::chrono::steady_clock::now() >= nextStalePlayerCleanup)
+        {
+            DeletePlayersNotSeenRecentlyFromDb();
+            nextStalePlayerCleanup = std::chrono::steady_clock::now() + std::chrono::hours(24);
+        }
+
+        processRequest(rankingRequest, currentRankingIndex);
+        processRequest(rankingRequestFobEvent, currentRankingFobEventIndex);
 
         std::this_thread::sleep_for(std::chrono::seconds(90));
     }
@@ -1103,13 +1116,6 @@ TPPWebAPI::UpdatePlayerInfoResult TPPWebAPI::Server::UpdatePlayerInfo(uint64_t i
 
     if (it == targetList.end())
     {
-        auto deleteFollowResult = this->pImpl_->tppClient_.CmdDeleteFollow({.player_id = it->owner_info.player_id});
-
-        if (!deleteFollowResult.has_value())
-        {
-            return UpdatePlayerInfoResult::DELETE_FOLLOW_NO_DATA;
-        }
-
         return UpdatePlayerInfoResult::FOB_LIST_PLAYER_NOT_FOUND;
     }
 
@@ -1341,7 +1347,6 @@ TPPWebAPI::RandomPickupResponse TPPWebAPI::Server::GetRandomPickup(uint32_t play
         }
     }
 
-    bool refreshFailed = false;
     for (const auto konamiId : candidateIds)
     {
         if (response.Players.size() >= playerCount)
@@ -1374,7 +1379,6 @@ TPPWebAPI::RandomPickupResponse TPPWebAPI::Server::GetRandomPickup(uint32_t play
             std::println("UpdatePlayerInfo result for {}: {}", konamiId, static_cast<int>(updateResult));
             if (updateResult != UpdatePlayerInfoResult::SUCCESS)
             {
-                refreshFailed = true;
                 refreshSucceeded = false;
             }
         }
@@ -1408,7 +1412,7 @@ TPPWebAPI::RandomPickupResponse TPPWebAPI::Server::GetRandomPickup(uint32_t play
     }
 
     response.PlayerCount = static_cast<uint32_t>(response.Players.size());
-    response.Result = refreshFailed ? ResponseResult::ERROR : ResponseResult::OK;
+    response.Result = ResponseResult::OK;
     this->pImpl_->ResolveSteamNames(response.Players);
     return response;
 }

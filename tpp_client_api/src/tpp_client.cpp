@@ -185,7 +185,7 @@ nlohmann::json TPPAPI::Client::ExecuteCommand(const CommandHeader &commandHeader
 
     if (response.text.empty())
     {
-        //std::println("Server returned an empty response body; request bytes sent: {}, response bytes received: {}", response.uploaded_bytes, response.downloaded_bytes);
+        std::println("Server returned an empty response body; request bytes sent: {}, response bytes received: {}", response.uploaded_bytes, response.downloaded_bytes);
         return {};
     }
 

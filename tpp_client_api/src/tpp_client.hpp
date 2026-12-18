@@ -310,7 +310,7 @@ namespace TPPAPI
 
         std::optional<Tpp::CmdGetRankingResponse> CmdGetRanking(const Tpp::CmdGetRankingRequest &request = {})
         {
-            return SendCommand<Tpp::CmdGetRankingRequest, Tpp::CmdGetRankingResponse>(request, true);
+            return SendCommand<Tpp::CmdGetRankingRequest, Tpp::CmdGetRankingResponse>(request, true, true);
         }
 
         std::optional<Tpp::CmdGetResourceParamResponse>
