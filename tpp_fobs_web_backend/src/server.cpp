@@ -15,6 +15,7 @@
 #include <atomic>
 #include <cstdlib>
 #include <mutex>
+#include <regex>
 #include <sstream>
 #include <stdexcept>
 #include <thread>
@@ -593,6 +594,197 @@ public:
             res.set_content(error.what(), "text/plain");
         }
     }
+
+    void HandleAuthSession(const httplib::Request &req, httplib::Response &res)
+    {
+        const auto sessionToken = SessionTokenFromRequest(req);
+        std::lock_guard<std::mutex> lock(sessionsMutex_);
+        const auto session = sessions_.find(sessionToken);
+        if (session == sessions_.end())
+        {
+            res.status = httplib::StatusCode::Unauthorized_401;
+            res.set_content("Sign in with Steam first", "application/json");
+            return;
+        }
+
+        nlohmann::json response = {{"steamId", session->second}};
+        res.set_content(response.dump(), "application/json");
+    }
+
+    void HandleAuthLogout(const httplib::Request &req, httplib::Response &res)
+    {
+        const auto sessionToken = SessionTokenFromRequest(req);
+        {
+            std::lock_guard<std::mutex> lock(sessionsMutex_);
+            sessions_.erase(sessionToken);
+        }
+
+        res.set_header(
+            "Set-Cookie",
+            "session=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0");
+        res.set_redirect("/");
+    }
+
+    void HandleAuthCallback(const httplib::Request &req, httplib::Response &res)
+    {
+        if (!req.has_param("openid.mode") ||
+            req.get_param_value("openid.mode") != "id_res")
+        {
+            res.status = 401;
+            res.set_content("Steam authentication failed", "text/plain");
+            return;
+        }
+
+        const auto get = [&](const std::string &key)
+        {
+            return req.has_param(key) ? req.get_param_value(key) : std::string{};
+        };
+
+        const std::string claimedId = get("openid.claimed_id");
+        const std::string identity = get("openid.identity");
+        const std::string returnTo = get("openid.return_to");
+        const std::string endpoint = get("openid.op_endpoint");
+        const std::string nonce = get("openid.response_nonce");
+        const std::string signedFields = get("openid.signed");
+
+        if (claimedId.empty() || identity.empty() || nonce.empty() || signedFields.empty())
+        {
+            res.status = 400;
+            res.set_content("Invalid OpenID response: required fields missing", "text/plain");
+            return;
+        }
+
+        if (endpoint != STEAM_ENDPOINT)
+        {
+            res.status = 401;
+            res.set_content("Invalid OpenID response: unexpected provider endpoint", "text/plain");
+            return;
+        }
+
+        if (returnTo != CallbackUrl())
+        {
+            res.status = 401;
+            res.set_content("Invalid OpenID response: return_to mismatch", "text/plain");
+            return;
+        }
+
+        if (identity != claimedId)
+        {
+            res.status = 401;
+            res.set_content("Invalid OpenID response: identity mismatch", "text/plain");
+            return;
+        }
+
+        constexpr std::string_view prefix = "https://steamcommunity.com/openid/id/";
+        if (claimedId.rfind(prefix, 0) != 0)
+        {
+            res.status = 401;
+            res.set_content("Invalid Steam ID", "text/plain");
+            return;
+        }
+
+        const std::string steamId = claimedId.substr(prefix.size());
+        if (!std::regex_match(steamId, std::regex("[0-9]{17}")))
+        {
+            res.status = 401;
+            res.set_content("Invalid Steam ID format", "text/plain");
+            return;
+        }
+
+        const auto isSigned = [&](const std::string &field)
+        {
+            std::istringstream stream(signedFields);
+            std::string item;
+            while (std::getline(stream, item, ','))
+            {
+                if (item == field)
+                    return true;
+            }
+            return false;
+        };
+
+        if (!isSigned("claimed_id") ||
+            !isSigned("identity") ||
+            !isSigned("return_to") ||
+            !isSigned("response_nonce"))
+        {
+            res.status = 401;
+            res.set_content("Required fields are not signed", "text/plain");
+            return;
+        }
+
+        {
+            std::lock_guard<std::mutex> lock(sessionsMutex_);
+            if (!usedNonces_.insert(nonce).second)
+            {
+                res.status = 401;
+                res.set_content("Replayed authentication response", "text/plain");
+                return;
+            }
+        }
+
+        httplib::SSLClient steam("steamcommunity.com");
+        steam.set_connection_timeout(5, 0);
+        steam.set_read_timeout(10, 0);
+        steam.set_write_timeout(10, 0);
+
+        httplib::Params params;
+        for (const auto &p : req.params)
+        {
+            if (p.first.rfind("openid.", 0) == 0 &&
+                p.first != "openid.mode")
+            {
+                params.emplace(p.first, p.second);
+            }
+        }
+        params.emplace("openid.mode", "check_authentication");
+
+        const auto response = steam.Post("/openid/login", params);
+        if (!response || response->status != 200 ||
+            response->body.find("is_valid:true") == std::string::npos)
+        {
+            res.status = 401;
+            res.set_content("Steam verification failed", "text/plain");
+            return;
+        }
+
+        const std::string token = GenerateToken();
+        {
+            std::lock_guard<std::mutex> lock(sessionsMutex_);
+            sessions_[token] = steamId;
+        }
+
+        res.set_header(
+            "Set-Cookie",
+            "session=" + token +
+                "; HttpOnly; SameSite=Lax; Path=/; Max-Age=31536000");
+        res.set_redirect("/");
+    }
+
+    void HandleAuth(const httplib::Request &, httplib::Response &res)
+    {
+        const std::string callback = CallbackUrl();
+        const std::string realm = RealmUrl(callback);
+
+        const std::string url =
+            "https://steamcommunity.com/openid/login?"
+            "openid.ns=http://specs.openid.net/auth/2.0"
+            "&openid.mode=checkid_setup"
+            "&openid.return_to=" +
+            UrlEncode(callback) +
+            "&openid.realm=" + UrlEncode(realm) +
+            "&openid.identity=http://specs.openid.net/auth/2.0/identifier_select"
+            "&openid.claimed_id=http://specs.openid.net/auth/2.0/identifier_select";
+
+        res.set_redirect(url);
+    }
+
+    void HandleMe(const httplib::Request &req, httplib::Response &res)
+    {
+        std::string sessionToken = SessionTokenFromRequest(req);
+        auto result = this->server_->Me(sessionToken);
+        res.set_content(nlohmann::json(result).dump(2), "application/json");
+    }
 };
 
 TPPWebAPI::Server::Server() : pImpl_(std::make_unique<Impl>())
@@ -725,197 +917,19 @@ void TPPWebAPI::Server::Start(const std::string &ip, uint32_t port, const std::s
                                { this->pImpl_->HandleOpenWormhole(req, res); });
 
     this->pImpl_->httpSvr_.Get("/auth/session", [this](const httplib::Request &req, httplib::Response &res)
-                               {
-        const auto sessionToken = SessionTokenFromRequest(req);
-        std::lock_guard<std::mutex> lock(this->pImpl_->sessionsMutex_);
-        const auto session = this->pImpl_->sessions_.find(sessionToken);
-        if (session == this->pImpl_->sessions_.end())
-        {
-            res.status = httplib::StatusCode::Unauthorized_401;
-            res.set_content("Sign in with Steam first", "application/json");
-            return;
-        }
-
-        nlohmann::json response = {{"steamId", session->second}};
-        res.set_content(response.dump(), "application/json"); });
+                               { this->pImpl_->HandleAuthSession(req, res); });
 
     this->pImpl_->httpSvr_.Get("/auth/logout", [this](const httplib::Request &req, httplib::Response &res)
-                               {
-        const auto sessionToken = SessionTokenFromRequest(req);
-        {
-            std::lock_guard<std::mutex> lock(this->pImpl_->sessionsMutex_);
-            this->pImpl_->sessions_.erase(sessionToken);
-        }
-
-        res.set_header(
-            "Set-Cookie",
-            "session=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0"
-        );
-        res.set_redirect("/"); });
+                               { this->pImpl_->HandleAuthLogout(req, res); });
 
     this->pImpl_->httpSvr_.Get("/auth/callback", [this](const httplib::Request &req, httplib::Response &res)
-                               {
-    if (!req.has_param("openid.mode") ||
-        req.get_param_value("openid.mode") != "id_res")
-    {
-        res.status = 401;
-        res.set_content("Steam authentication failed", "text/plain");
-        return;
-    }
+                               { this->pImpl_->HandleAuthCallback(req, res); });
 
-    auto get = [&](const std::string& key) -> std::string {
-        return req.has_param(key)
-            ? req.get_param_value(key)
-            : "";
-    };
+    this->pImpl_->httpSvr_.Get("/auth", [this](const httplib::Request &req, httplib::Response &res)
+                               { this->pImpl_->HandleAuth(req, res); });
 
-    std::string claimedId = get("openid.claimed_id");
-    std::string identity = get("openid.identity");
-    std::string returnTo = get("openid.return_to");
-    std::string endpoint = get("openid.op_endpoint");
-    std::string nonce = get("openid.response_nonce");
-    std::string signedFields = get("openid.signed");
-
-    if (claimedId.empty() || identity.empty() || nonce.empty() || signedFields.empty())
-    {
-        res.status = 400;
-        res.set_content("Invalid OpenID response: required fields missing", "text/plain");
-        return;
-    }
-
-    if (endpoint != STEAM_ENDPOINT)
-    {
-        res.status = 401;
-        res.set_content("Invalid OpenID response: unexpected provider endpoint", "text/plain");
-        return;
-    }
-
-    if (returnTo != CallbackUrl())
-    {
-        res.status = 401;
-        res.set_content("Invalid OpenID response: return_to mismatch", "text/plain");
-        return;
-    }
-
-    if (identity != claimedId)
-    {
-        res.status = 401;
-        res.set_content("Invalid OpenID response: identity mismatch", "text/plain");
-        return;
-    }
-
-    const std::string prefix =
-        "https://steamcommunity.com/openid/id/";
-
-    if (claimedId.rfind(prefix, 0) != 0)
-    {
-        res.status = 401;
-        res.set_content("Invalid Steam ID", "text/plain");
-        return;
-    }
-
-    std::string steamId = claimedId.substr(prefix.size());
-
-    if (!std::regex_match(steamId, std::regex("[0-9]{17}")))
-    {
-        res.status = 401;
-        res.set_content("Invalid Steam ID format", "text/plain");
-        return;
-    }
-
-    auto isSigned = [&](const std::string& field) {
-        std::istringstream stream(signedFields);
-        std::string item;
-
-        while (std::getline(stream, item, ','))
-            if (item == field)
-                return true;
-
-        return false;
-    };
-
-    if (!isSigned("claimed_id") ||
-        !isSigned("identity") ||
-        !isSigned("return_to") ||
-        !isSigned("response_nonce"))
-    {
-        res.status = 401;
-        res.set_content("Required fields are not signed", "text/plain");
-        return;
-    }
-
-    {
-        std::lock_guard<std::mutex> lock(this->pImpl_->sessionsMutex_);
-
-        if (!this->pImpl_->usedNonces_.insert(nonce).second)
-        {
-            res.status = 401;
-            res.set_content("Replayed authentication response", "text/plain");
-            return;
-        }
-    }
-
-    httplib::SSLClient steam("steamcommunity.com");
-
-    steam.set_connection_timeout(5, 0);
-    steam.set_read_timeout(10, 0);
-    steam.set_write_timeout(10, 0);
-
-    httplib::Params params;
-
-    for (const auto& p : req.params)
-    {
-        if (p.first.rfind("openid.", 0) == 0 &&
-            p.first != "openid.mode")
-        {
-            params.emplace(p.first, p.second);
-        }
-    }
-
-    params.emplace("openid.mode", "check_authentication");
-
-    auto response = steam.Post("/openid/login", params);
-
-    if (!response || response->status != 200 ||
-        response->body.find("is_valid:true") == std::string::npos)
-    {
-        res.status = 401;
-        res.set_content("Steam verification failed", "text/plain");
-        return;
-    }
-
-    std::string token = GenerateToken();
-
-    {
-        std::lock_guard<std::mutex> lock(this->pImpl_->sessionsMutex_);
-        this->pImpl_->sessions_[token] = steamId;
-    }
-
-    res.set_header(
-        "Set-Cookie",
-        "session=" + token +
-        "; HttpOnly; SameSite=Lax; Path=/; Max-Age=31536000"
-    );
-
-    res.set_redirect("/"); });
-
-    this->pImpl_->httpSvr_.Get("/auth", [](const httplib::Request &req,
-                                           httplib::Response &res)
-                               {
-
-    const std::string callback = CallbackUrl();
-    const std::string realm = RealmUrl(callback);
-
-    std::string url =
-        "https://steamcommunity.com/openid/login?"
-        "openid.ns=http://specs.openid.net/auth/2.0"
-        "&openid.mode=checkid_setup"
-        "&openid.return_to=" + UrlEncode(callback) +
-        "&openid.realm=" + UrlEncode(realm) +
-        "&openid.identity=http://specs.openid.net/auth/2.0/identifier_select"
-        "&openid.claimed_id=http://specs.openid.net/auth/2.0/identifier_select";
-
-    res.set_redirect(url); });
+    this->pImpl_->httpSvr_.Get("/me", [this](const httplib::Request &req, httplib::Response &res)
+                               { this->pImpl_->HandleMe(req, res); });
 
     this->pImpl_->httpSvr_.listen(ip, port);
 }
@@ -1445,6 +1459,71 @@ bool TPPWebAPI::Server::OpenWormhole(uint64_t ownerSteamId, uint64_t targetKonam
     }
 
     return true;
+}
+
+TPPWebAPI::MeResponse TPPWebAPI::Server::Me(const std::string &session)
+{
+    MeResponse response = {};
+
+    std::string steamId = "";
+    {
+        std::lock_guard tppClientLock(this->pImpl_->sessionsMutex_);
+        auto steamIdIt = this->pImpl_->sessions_.find(session);
+
+        if (steamIdIt == this->pImpl_->sessions_.end())
+        {
+            response.Result = ResponseResult::ERROR;
+            return response;
+        }
+
+        steamId = steamIdIt->second;
+    }
+
+    if (steamId.empty())
+    {
+        response.Result = ResponseResult::ERROR;
+        return response;
+    }
+
+    auto steamIdInt = static_cast<uint64_t>(std::stoull(steamId));
+    const auto avatarsTable = Tables::SteamAvatars{};
+    for (const auto &row : this->pImpl_->db_(
+             sqlpp::select(avatarsTable.avatarurl)
+                 .from(avatarsTable)
+                 .where(avatarsTable.steamid == steamIdInt)))
+    {
+        if (!row.avatarurl.empty())
+        {
+            response.ProfilePictureUrl = std::string(row.avatarurl);
+        }
+        break;
+    }
+
+    const auto namesTable = Tables::Names{};
+    for (const auto &row : this->pImpl_->db_(
+             sqlpp::select(namesTable.playername)
+                 .from(namesTable)
+                 .where(namesTable.playerid == GetKonamiIdFromSteamId(steamIdInt))))
+    {
+        if (!row.playername.empty())
+        {
+            response.Name = std::string(row.playername);
+        }
+        else
+        {
+            response.Name = "[unknown]";
+        }
+        break;
+    }
+
+    if (response.ProfilePictureUrl.empty() || response.Name == "[unknown]")
+    {
+        UpdatePlayerInfo(steamIdInt, IdType::STEAM);
+    }
+
+    response.SteamId = steamIdInt;
+    response.Result = ResponseResult::OK;
+    return response;
 }
 
 void TPPWebAPI::Server::AddIdToDb(uint64_t steamId, uint64_t konamiId)

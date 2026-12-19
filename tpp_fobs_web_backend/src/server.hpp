@@ -27,6 +27,7 @@ namespace TPPWebAPI
         FobStatus GetFobStatusFromSteamId(uint64_t steamId);
         RandomPickupResponse GetRandomPickup(uint32_t playerCount, uint32_t minSneakGrade, uint32_t maxSneakGrade);
         bool OpenWormhole(uint64_t ownerSteamId, uint64_t targetKonamiId);
+        MeResponse Me(const std::string& session);
 
         void AddIdToDb(uint64_t steamId, uint64_t konamiId);
         void AddMotherBaseToDb(uint64_t konamiId, uint64_t motherBaseId, int64_t fobIndex, int64_t areaId,

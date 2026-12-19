@@ -861,6 +861,73 @@ select:hover {
     --xpos: 33.3333%;
 }
 
+.fob-status-bar {
+
+    line-height: 0;
+    background-color: rgba(21, 101, 141, 0.55);
+    border: 1px solid rgba(255, 255, 255, 0.5);
+    margin: 0;
+    padding: 0;
+}
+
+.self-info-area
+{
+    position: fixed;
+    display: flex;
+    flex-direction: column;
+    top: 70vh;
+    right: 15vh;
+    gap: 10px
+}
+
+.fob-status-bar .fob-status-info
+{
+    display: flex;
+    flex-direction: column;
+    line-height: 0;
+    background-color: rgba(35, 36, 36, 0.476);
+    text-align: right;
+}
+
+.fob-status-bar .fob-status.is-already-sneak
+{
+    animation: self-fob-status-pulse 1s ease-in-out infinite;
+}
+
+@keyframes self-fob-status-pulse
+{
+    0%, 100% {
+        color: #ffb3b3;
+        text-shadow: 0 0 2px #ff0000;
+    }
+    50% {
+        color: #ff0000;
+        text-shadow: 0 0 10px #ff0000;
+    }
+}
+
+.name-and-pfp
+{
+    display: flex;
+    background-color: rgba(21, 101, 141, 0.55);
+    line-height: 0.5;
+    text-align: center;
+    gap: 10px;
+    margin: 0%;
+}
+
+.name-and-pfp .name
+{
+    margin-right: 10px;
+}
+
+
+.name-and-pfp .pfp
+{
+    width: 50px;
+    height: 50px;
+}
+
 @media (max-width: 700px) {
     .loading-squares {
         top: 1rem;

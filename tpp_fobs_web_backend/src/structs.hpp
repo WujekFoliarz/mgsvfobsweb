@@ -50,4 +50,13 @@ namespace TPPWebAPI
         ResponseResult Result = ResponseResult::UNKNOWN;
     };
     NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(RandomPickupResponse, Players, PlayerCount, Result)
+
+    struct MeResponse
+    {
+        uint64_t SteamId = 0;
+        std::string Name = "";
+        std::string ProfilePictureUrl = "";
+        ResponseResult Result = ResponseResult::UNKNOWN;
+    };
+    NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(MeResponse, SteamId, Name, ProfilePictureUrl, Result)
 }

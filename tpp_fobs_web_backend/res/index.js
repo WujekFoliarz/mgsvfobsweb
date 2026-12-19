@@ -58,6 +58,17 @@ async function getAuthenticatedSteamId() {
     return /^\d{17}$/.test(session.steamId) ? session.steamId : null;
 }
 
+async function getSelfInfo() {
+    const response = await fetch(`${API_BASE_URL}/me`, { credentials: "include" });
+    if (!response.ok) {
+        throw new Error(`Self info request failed with HTTP ${response.status}`);
+    }
+
+    const responseText = await response.text();
+    const normalizedResponse = responseText.replace(/("SteamId"\s*:\s*)(\d+)/g, '$1"$2"');
+    return JSON.parse(normalizedResponse);
+}
+
 const setRankIcon = (element, league, grade) => {
     const uv = league ? RankTetureUvs.league[grade] : RankTetureUvs.fob[grade]
     if (!uv) {
@@ -695,6 +706,122 @@ document.addEventListener("DOMContentLoaded", () => {
     const steamStatus = document.querySelector("#steam-auth-status");
     const steamLoginLink = document.querySelector("#steam-login-link");
     const steamLogoutLink = document.querySelector("#steam-logout-link");
+    const selfName = document.querySelector("#self-name");
+    const selfProfilePicture = document.querySelector("#self-profile-picture");
+    const selfFobStatus = document.querySelector("#self-fob-status");
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    let intruderDroidContext = null;
+    let intruderDroidBuffer = null;
+    let intruderDroidUnlocked = false;
+    let intruderDroidPending = false;
+    let previousSelfFobStatus;
+    let updateVisibleSelfFobStatus = null;
+
+    const loadIntruderDroid = async () => {
+        if (intruderDroidBuffer) {
+            return;
+        }
+
+        const response = await fetch(`${API_BASE_URL}/assets/sounds/intruder_idroid.mp3`);
+        if (!response.ok) {
+            throw new Error(`Intruder iDroid sound request failed with HTTP ${response.status}`);
+        }
+        intruderDroidBuffer = await intruderDroidContext.decodeAudioData(await response.arrayBuffer());
+    };
+
+    const playIntruderDroid = async () => {
+        if (!intruderDroidUnlocked) {
+            intruderDroidPending = true;
+            return;
+        }
+
+        try {
+            if (intruderDroidContext.state !== "running") {
+                await intruderDroidContext.resume();
+            }
+            const source = intruderDroidContext.createBufferSource();
+            source.buffer = intruderDroidBuffer;
+            source.connect(intruderDroidContext.destination);
+            source.start();
+        } catch (error) {
+            console.warn("Unable to play intruder iDroid sound", error);
+        }
+    };
+
+    const unlockIntruderDroid = async () => {
+        if (!AudioContextClass) {
+            console.warn("Web Audio is not supported by this browser");
+            return;
+        }
+
+        try {
+            intruderDroidContext ??= new AudioContextClass();
+            await intruderDroidContext.resume();
+            await loadIntruderDroid();
+            intruderDroidUnlocked = true;
+            if (intruderDroidPending) {
+                intruderDroidPending = false;
+                await playIntruderDroid();
+            }
+        } catch (error) {
+            console.warn("Unable to unlock intruder iDroid sound", error);
+        }
+    };
+
+    document.addEventListener("pointerdown", unlockIntruderDroid);
+    document.addEventListener("keydown", unlockIntruderDroid);
+
+    getSelfInfo()
+        .then(async (self) => {
+            if (self.Result !== "OK") {
+                selfName.textContent = "Not signed in";
+                selfProfilePicture.hidden = true;
+                selfFobStatus.textContent = "UNKNOWN";
+                return;
+            }
+
+            selfName.textContent = self.Name || "Unknown";
+            if (self.ProfilePictureUrl) {
+                selfProfilePicture.src = self.ProfilePictureUrl;
+                selfProfilePicture.hidden = false;
+            } else {
+                selfProfilePicture.hidden = true;
+            }
+
+            const updateSelfFobStatus = async () => {
+                try {
+                    const status = await requestFobStatus(String(self.SteamId));
+                    if (status == FobState.ALREADY_SNEAK) {
+                        selfFobStatus.textContent = "SNEAK IN PROGRESS";
+                    }
+                    else {
+                        selfFobStatus.textContent = status;
+                    }
+                    selfFobStatus.classList.toggle("is-already-sneak", status === FobState.ALREADY_SNEAK);
+
+                    if (status === FobState.ALREADY_SNEAK && previousSelfFobStatus !== FobState.ALREADY_SNEAK) {
+                        playIntruderDroid();
+                    }
+
+                    previousSelfFobStatus = status;
+                } catch (error) {
+                    console.error("Unable to read self FOB status", error);
+                    selfFobStatus.textContent = "UNKNOWN";
+                    selfFobStatus.classList.remove("is-already-sneak");
+                    previousSelfFobStatus = FobState.UNKNOWN;
+                }
+            };
+
+            updateVisibleSelfFobStatus = updateSelfFobStatus;
+            await updateSelfFobStatus();
+            setInterval(updateSelfFobStatus, 30 * 1000);
+        })
+        .catch((error) => {
+            console.error("Unable to read self profile", error);
+            selfName.textContent = "Unable to load profile";
+            selfProfilePicture.hidden = true;
+            selfFobStatus.textContent = "UNKNOWN";
+        });
 
     getAuthenticatedSteamId()
         .then((steamId) => {

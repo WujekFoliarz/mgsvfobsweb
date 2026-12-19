@@ -5,8 +5,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="icon" href="favicon.ico" sizes="any">
-    <link rel="stylesheet" href="index.css?v=20261217">
-    <script src="index.js?v=20261217"></script>
+    <link rel="stylesheet" href="index.css?v=20261219">
+    <script src="index.js?v=20261219"></script>
     <title>MGSV Fobs</title>
 </head>
 
@@ -22,8 +22,8 @@
             </div>
         </div>
 
-        <div class="blockade-prompt-overlay" role="dialog" aria-modal="true"
-            aria-labelledby="blockade-prompt-message" tabindex="-1" hidden>
+        <div class="blockade-prompt-overlay" role="dialog" aria-modal="true" aria-labelledby="blockade-prompt-message"
+            tabindex="-1" hidden>
             <div class="blockade-prompt">
                 <div class="loading-squares blockade-prompt-squares" aria-hidden="true">
                     <p>&#9632;</p>
@@ -37,12 +37,12 @@
             </div>
         </div>
 
-
         <video autoplay muted loop playsinline preload="auto" poster="assets/images/background.jpg" id="background">
             <source src="assets/videos/background_loop.webm" type="video/webm">
         </video>
 
         <div class="main">
+
             <div class="idroid">
                 <h1 style="margin-left: 8%; margin-top: 1%; color:gray; font-size: 1.3em; opacity: 0.9;">IDroid 3.02v
                 </h1>
@@ -125,8 +125,7 @@
                         <div class="fob-details">
                             <div class="steam-profile">
                                 <div class="profile-picture-loader" role="status" hidden></div>
-                                <img class="profile-picture"
-                                    src="assets/images/steam_default_pfp.webp" />
+                                <img class="profile-picture" src="assets/images/steam_default_pfp.webp" />
                             </div>
                             <div class="player-details">
                                 <h2 class="player-name">[unknown]</h2>
@@ -186,6 +185,22 @@
                     </div>
                     <button class="back-to-tabs" type="button">Back</button>
                 </section>
+            </div>
+
+            <div class="self-info-area">
+
+                <div class="name-and-pfp">
+                    <img id="self-profile-picture" class="pfp" alt="Steam profile picture" hidden>
+                    <h3 id="self-name" class="name">Not signed in</h3>
+                </div>
+
+                <div class="fob-status-bar">
+                    <h3 style="padding-left: 5px">FOB Status</h3>
+                    <div class="fob-status-info">
+                        <h1 id="self-fob-status" class="fob-status" style="padding-right: 5px">UNKNOWN</h1>
+                    </div>
+                </div>
+
             </div>
         </div>
 
